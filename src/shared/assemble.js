@@ -125,7 +125,7 @@
       return await lib.PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: false });
     } catch (err) {
       if (err?.constructor?.name === 'EncryptedPDFError' || /encrypt/i.test(err?.message ?? '')) {
-        throw new SaveError(`${label} is protected with a password or permissions, so pdf++ can't save changes to it.`);
+        throw new SaveError(`${label} is protected with a password or permissions, so PDF++ can't save changes to it.`);
       }
       throw new SaveError(`${label} could not be read for saving: ${err?.message ?? err}`);
     }
@@ -149,7 +149,7 @@
 
     const out = job.primary ? await loadPdf(lib, job.sources[job.primary].bytes, `"${job.sources[job.primary].name}"`) : await PDFDocument.create();
     out.registerFontkit(fontkit);
-    out.setProducer('pdf++');
+    out.setProducer('PDF++');
     out.setModificationDate(new Date());
 
     // The opened file's pages as they are, and copies of what is needed from

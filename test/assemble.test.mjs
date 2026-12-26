@@ -154,7 +154,7 @@ test('combine, reorder, turn, duplicate, delete, pictures and blank pages', asyn
   assert.equal(pages[5].rotate, 180);
   assert.equal(pages[5].text, '');
   assert.equal(meta.info.Title, 'Alpha title', 'the opened file keeps its title');
-  assert.equal(meta.info.Producer, 'pdf++');
+  assert.equal(meta.info.Producer, 'PDF++');
 
   // pdf-lib writes that text as hex: look for both forms.
   const streams = await allStreams(bytes);

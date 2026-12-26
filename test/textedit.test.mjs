@@ -126,7 +126,7 @@ test('an embedded font (Type0, Cyrillic): replaced and saved', async () => {
   assert.equal(match.runs[0].fill, '#003399');
   assert.deepEqual(TextEdit.fontLook(match.runs[0].baseFont), { font: 'sans', bold: false, italic: false });
 
-  // As pdf++ saves it: the old line erased, the new words written there.
+  // As PDF++ saves it: the old line erased, the new words written there.
   const out = await assemble(lib, fontkit, {
     primary: 'e',
     sources: { e: { bytes: embeddedBytes, name: 'cyrillic.pdf' } },

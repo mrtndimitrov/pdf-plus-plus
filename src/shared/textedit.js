@@ -191,7 +191,7 @@
 
   /**
    * How to read a font's text: { bytes per code, width(code) as a share of
-   * the font size, baseFont } or null when pdf++ can't tell the widths.
+   * the font size, baseFont } or null when PDF++ can't tell the widths.
    */
   function fontInfo(lib, ctx, font) {
     const h = helpers(lib, ctx);

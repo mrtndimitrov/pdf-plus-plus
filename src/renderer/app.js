@@ -1,4 +1,4 @@
-// pdf++: tabs of PDF documents, the commands on them, and saving. Finding,
+// PDF++: tabs of PDF documents, the commands on them, and saving. Finding,
 // reading aloud and summaries have modules of their own (find.js, reading.js,
 // summary.js); ui.js holds what they share with this one.
 // `api` is the bridge from preload.js; window.pdfAssemble (src/shared/
@@ -177,7 +177,7 @@ document.addEventListener('selectionchange', updateTitles); // in the summary
 
 const WHY_COVER = {
   missing: 'it is part of a picture or graphic',
-  font: "pdf++ can't read its font closely enough",
+  font: "PDF++ can't read its font closely enough",
   hidden: 'the page is a scan, its words are a picture',
   shared: 'it is drawn together with other text',
   protected: 'the PDF is protected against changes',
@@ -1526,6 +1526,25 @@ showEmpty();
 showZoom();
 showOptions();
 updateTitles();
+
+// A newer version of PDF++, in the status bar.
+const updateBar = document.getElementById('status-update');
+let updateVersion = null;
+function showUpdate(version) {
+  updateVersion = version;
+  updateBar.hidden = !version;
+  document.getElementById('update-text').textContent = version ? `PDF++ ${version} is available` : '';
+}
+api.onUpdate(showUpdate);
+document.getElementById('update-get').addEventListener('click', () => {
+  api.getUpdate();
+  showUpdate(null); // until the next start
+});
+document.getElementById('update-skip').addEventListener('click', () => {
+  api.skipUpdate(updateVersion);
+  showUpdate(null);
+});
+showUpdate(await api.updateNotice());
 
 // The files open last time come back first, the one on screen then on screen
 // again; then those given on the command line.

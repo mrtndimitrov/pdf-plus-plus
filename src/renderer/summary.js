@@ -4,7 +4,7 @@
 // shows in a panel beside the document as it is written.
 //
 // The panel is about the active tab: another tab shows its own last summary
-// (or none yet) and its own instructions. pdf++ keeps each document's
+// (or none yet) and its own instructions. PDF++ keeps each document's
 // instructions and last summary by its file's path (src/summary-store.js); a
 // new document's stay with its tab until it is saved. Summarize shows the kept
 // summary when asking again would ask the same (the same text, settings and
@@ -89,7 +89,7 @@ function sumOf(doc) {
   return sum;
 }
 
-// What pdf++ keeps for doc's file (nothing yet, if it has none).
+// What PDF++ keeps for doc's file (nothing yet, if it has none).
 function keepSum(doc, patch) {
   if (doc.filePath) api.keepSummary(doc.filePath, patch);
 }
@@ -237,7 +237,7 @@ export function labelPanel() {
   els.summarySource.title = els.summarySource.textContent;
 }
 
-// The panel, open, about doc (once what pdf++ keeps for it is in).
+// The panel, open, about doc (once what PDF++ keeps for it is in).
 async function showPanelFor(doc) {
   if (!doc) return;
   const sum = sumOf(doc);
@@ -588,7 +588,7 @@ els.summaryResizer.addEventListener('keydown', (event) => {
 
 const summaryChecked = new Map(); // "provider:auth" -> the last check's lists
 let sumCheckRun = 0;
-let claudeSignInStarted = false; // look again when pdf++ gets the focus back
+let claudeSignInStarted = false; // look again when PDF++ gets the focus back
 
 // A setting's value as its field shows it (the prompt: the default, if not changed).
 function summaryValue(path) {
@@ -707,7 +707,7 @@ export async function showSummarySettings() {
   checkSummaryService();
 }
 
-// Continue with ChatGPT: the browser opens; pdf++ waits for it (Cancel stops).
+// Continue with ChatGPT: the browser opens; PDF++ waits for it (Cancel stops).
 async function signInWithChatgpt({ another = false } = {}) {
   summarySetup.chatgpt.waiting = true;
   showAccounts();

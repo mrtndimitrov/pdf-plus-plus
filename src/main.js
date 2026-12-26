@@ -9,8 +9,9 @@ const { fileURLToPath } = require('node:url');
 const tts = require('./tts');
 const summary = require('./summarize');
 const summaryStore = require('./summary-store');
+const { createUpdates, DOWNLOAD_PAGE } = require('./update');
 
-const APP_NAME = 'pdf++';
+const APP_NAME = 'PDF++';
 const APP_ID = 'pdf-plus-plus.editor'; // also in package.json (build.appId)
 const PDF_FILE = /\.pdf$/i;
 const IMAGE_FILE = /\.(png|jpe?g|gif|webp|bmp)$/i;
@@ -58,7 +59,7 @@ let quitAfterClose = false;
 
 // Open documents, one per tab. The renderer keeps the pages and edits; the
 // main process knows which file each tab belongs to and does all disk access.
-// disk: what pdf++ last read from or wrote to the file (see checkFiles).
+// disk: what PDF++ last read from or wrote to the file (see checkFiles).
 const docs = new Map(); // id -> { id, filePath, dirty, untitled, disk, ... }
 let tabOrder = []; // their ids as the tabs are ordered (doc:tab-order)
 let activeId = null;
@@ -130,7 +131,7 @@ async function loadDocument(filePath) {
 }
 
 // The file's size and time, to notice a change cheaply, and a digest of its
-// bytes, to tell a real change from a touch or from pdf++'s own save.
+// bytes, to tell a real change from a touch or from PDF++'s own save.
 function diskState(stat, data) {
   return { mtimeMs: stat.mtimeMs, size: stat.size, digest: crypto.createHash('sha1').update(data).digest('hex') };
 }
@@ -355,7 +356,7 @@ async function readForAdding(filePaths, kind) {
   const failures = [];
   for (const filePath of filePaths) {
     try {
-      if (kind === 'image' && !IMAGE_FILE.test(filePath)) throw new Error(`"${path.basename(filePath)}" is not a picture pdf++ can add.`);
+      if (kind === 'image' && !IMAGE_FILE.test(filePath)) throw new Error(`"${path.basename(filePath)}" is not a picture PDF++ can add.`);
       files.push({ name: path.basename(filePath), filePath, bytes: await readFile(filePath, kind) });
     } catch (err) {
       failures.push(err);
@@ -431,7 +432,7 @@ handle('doc:confirm-unsaved', async (ids) => {
 
 // A file open here was changed by another program (checkFiles). digest says
 // which version the question is about: if the file has changed again since,
-// or pdf++ has saved over it, there's nothing to ask ('stale').
+// or PDF++ has saved over it, there's nothing to ask ('stale').
 handle('doc:confirm-reload', async (id, digest) => {
   const doc = getDoc(id);
   if (doc.disk?.digest !== digest) return 'stale';
@@ -444,7 +445,7 @@ handle('doc:confirm-reload', async (id, digest) => {
     message: `${docName(doc)} was changed by another program. Reload it?`,
     detail: doc.dirty
       ? 'Reloading replaces your unsaved changes with the new version of the file.'
-      : 'pdf++ will show the new version of the file.',
+      : 'PDF++ will show the new version of the file.',
   });
   return response === 0 ? 'reload' : 'keep';
 });
@@ -605,7 +606,7 @@ handle('summary:keep', (filePath, patch) => (storablePath(filePath) ? summarySto
 handle('summary:settings', () => summary.describe());
 handle('summary:update-settings', (patch) => summary.update(patch), "The settings couldn't be saved.");
 handle('summary:check', () => summary.check());
-// ChatGPT: waits for the browser (up to 5 minutes), then brings pdf++ back.
+// ChatGPT: waits for the browser (up to 5 minutes), then brings PDF++ back.
 handle('summary:sign-in', async (provider, options) => {
   const result = await summary.signIn(provider, { another: Boolean(options?.another) });
   if (provider === 'chatgpt' && result.good && win) {
@@ -679,7 +680,7 @@ on('context:menu', async (x, y, menu) => {
 // Open files changed by other programs
 //
 // Every second, and whenever the window gets the focus, each open file's size
-// and time are compared with what pdf++ last read or wrote. If they differ, the
+// and time are compared with what PDF++ last read or wrote. If they differ, the
 // file is read again, and new contents go to the page, which asks whether to
 // reload: only while the window has the focus, never over another program.
 // A file gone for two checks in a row (not just replaced by a program saving
@@ -714,7 +715,7 @@ async function checkFile(doc) {
   if (doc.writing || doc.filePath !== filePath || !docs.has(doc.id)) return;
   doc.disk = diskState(stat, data);
   if (wasMissing) win?.webContents.send('doc:disk-presence', doc.id, true);
-  if (doc.disk.digest === known?.digest) return; // only touched, or pdf++'s own save
+  if (doc.disk.digest === known?.digest) return; // only touched, or PDF++'s own save
   if (!looksLikePdf(data)) return; // half written; the rest is another change
   doc.change = { ...docInfo(doc), bytes: data, digest: doc.disk.digest };
 }
@@ -736,7 +737,7 @@ async function checkFiles() {
 }
 
 // ---------------------------------------------------------------------------
-// Session: the files open when pdf++ closes open again at the next start, the
+// Session: the files open when PDF++ closes open again at the next start, the
 // tab that was on screen on screen again. The files whose tabs were closed
 // are in File > Recently Closed, the last closed first (Ctrl+Shift+T reopens
 // it). Kept in session.json in the app's data folder.
@@ -875,6 +876,62 @@ function toggleTheme() {
 }
 
 handle('theme:toggle', toggleTheme);
+
+// ---------------------------------------------------------------------------
+// Updates: the status bar says when there is a newer PDF++ (update.js).
+
+const updates = createUpdates({
+  current: app.getVersion(),
+  file: () => path.join(app.getPath('userData'), 'update.json'),
+  fetch: (url, init) => fetch(url, init),
+});
+const UPDATE_FIRST = 5000; // after the start, so as not to slow it
+const UPDATE_INTERVAL = 6 * 60 * 60 * 1000; // asks once a day at most
+
+const showUpdate = (version) => win?.webContents.send('update:available', version);
+
+async function lookForUpdate() {
+  const version = await updates.look();
+  if (version) showUpdate(version);
+}
+
+handle('update:notice', () => updates.notice());
+on('update:get', () => shell.openExternal(DOWNLOAD_PAGE));
+on('update:skip', (version) => updates.skip(version));
+
+function setAutoUpdate(auto) {
+  updates.setAuto(auto);
+  if (auto) lookForUpdate();
+  else showUpdate(null);
+}
+
+// Help > Check for Updates: always answers.
+async function checkForUpdates() {
+  const box = (options) => dialog.showMessageBox(win, { title: APP_NAME, noLink: true, ...options });
+  let found;
+  try {
+    found = await updates.check();
+  } catch (err) {
+    console.error('Could not check for updates:', err);
+    if (!win) return;
+    await box({ type: 'warning', message: "Couldn't check for updates.", detail: 'Check the internet connection and try again.', buttons: ['OK'] });
+    return;
+  }
+  if (!win) return;
+  if (!found.newer) {
+    await box({ type: 'info', message: `You have the latest version, ${app.getVersion()}.`, buttons: ['OK'] });
+    return;
+  }
+  const { response } = await box({
+    type: 'info',
+    message: `${APP_NAME} ${found.latest} is available.`,
+    detail: `You have ${app.getVersion()}. The download page opens in your browser. Close ${APP_NAME} before you install the new version.`,
+    buttons: ['Open Download Page', 'Not Now'],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response === 0) shell.openExternal(DOWNLOAD_PAGE);
+}
 
 // ---------------------------------------------------------------------------
 // Window and menu
@@ -1073,6 +1130,15 @@ function buildMenu() {
         { role: 'toggleDevTools' },
       ],
     },
+    {
+      label: '&Help',
+      submenu: [
+        { label: '&Check for Updates…', click: checkForUpdates },
+        { label: 'Check &Automatically', type: 'checkbox', checked: updates.isAuto(), click: (item) => setAutoUpdate(item.checked) },
+        { type: 'separator' },
+        { label: `Version ${app.getVersion()}`, enabled: false },
+      ],
+    },
   ];
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -1126,6 +1192,8 @@ if (!app.requestSingleInstanceLock()) {
     buildMenu();
     createWindow();
     setInterval(checkFiles, CHECK_INTERVAL);
+    setTimeout(lookForUpdate, UPDATE_FIRST);
+    setInterval(lookForUpdate, UPDATE_INTERVAL);
     app.on('activate', () => {
       if (!win) createWindow();
     });

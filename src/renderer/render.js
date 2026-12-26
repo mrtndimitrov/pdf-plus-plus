@@ -30,7 +30,7 @@ export async function loadPdf(bytes, name) {
   } catch (err) {
     task.destroy();
     if (err?.name === 'PasswordException' || /password/i.test(err?.message ?? '')) {
-      throw new Error(`"${name}" is protected with a password. pdf++ can't open password-protected PDFs yet.`);
+      throw new Error(`"${name}" is protected with a password. PDF++ can't open password-protected PDFs yet.`);
     }
     throw new Error(`"${name}" could not be read as a PDF (${err?.message ?? err}).`);
   }

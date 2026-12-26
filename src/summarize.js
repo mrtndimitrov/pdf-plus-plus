@@ -65,7 +65,7 @@ const LENGTH_PROMPTS = {
 // The prompt Summary Settings starts with: how to summarize, whatever the
 // length and language (prompts() adds those).
 const DEFAULT_PROMPT = [
-  'You summarize documents for someone reading them in pdf++, a PDF editor.',
+  'You summarize documents for someone reading them in PDF++, a PDF editor.',
   "Format the summary in Markdown. Don't start with a title or heading for the whole summary: the app shows its own.",
   'Give only the summary: no opening such as "Here is a summary", and nothing after it.',
   "Keep to what the document says. Don't add facts, advice or opinions of your own, and keep names, numbers and terms as the document has them.",
@@ -189,7 +189,7 @@ const account = createChatGptAccount({
 //
 // `ant auth login` keeps a profile in %APPDATA%\Anthropic (configs\<name>.json
 // and credentials\<name>.json). Anthropic's SDK reads it when told the
-// profile's name; pdf++ only looks whether the profile's config is there, and
+// profile's name; PDF++ only looks whether the profile's config is there, and
 // never opens the credentials.
 
 function claudeConfigDir() {
@@ -222,12 +222,12 @@ const run = (file, args, options) =>
     );
   });
 
-// The ant that comes with pdf++ (Windows only): resources\ant in the built
+// The ant that comes with PDF++ (Windows only): resources\ant in the built
 // app, or vendor\ant in the source folder (npm run ant).
 const BUNDLED_ANT = [process.resourcesPath && path.join(process.resourcesPath, 'ant', 'ant.exe'), path.join(__dirname, '..', 'vendor', 'ant', 'ant.exe')].filter(Boolean);
 
 // Where Anthropic's `ant` is, or null: the person's own (on PATH, or where
-// `go install` puts it), else pdf++'s. Apache Ant, the Java build tool, has
+// `go install` puts it), else PDF++'s. Apache Ant, the Java build tool, has
 // the same name: `ant auth status` (which Anthropic's always answers, without
 // a request) tells them apart.
 async function findAnt() {
@@ -269,7 +269,7 @@ async function startClaudeSignIn() {
     return {
       started: false,
       text: app?.isPackaged
-        ? "pdf++'s copy of Anthropic's command-line tool, ant, is missing. Install pdf++ again, or use an Anthropic API key."
+        ? "PDF++'s copy of Anthropic's command-line tool, ant, is missing. Install PDF++ again, or use an Anthropic API key."
         : "Anthropic's command-line tool, ant, isn't here. Run npm run ant (see README, “Summaries”), or use an Anthropic API key.",
     };
   }
@@ -375,7 +375,7 @@ async function connect(who, url, init, signal) {
     const { host, origin } = new URL(url);
     if (code === 'ECONNREFUSED') throw new Error(`Nothing is answering at ${origin}. Is ${who} running there?`);
     if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') throw new Error(`Couldn't find ${host}. Check the address and the network.`);
-    if (err.cause?.message === 'bad port') throw new Error(`pdf++ may not connect to port ${new URL(url).port} (it is kept for other uses). Run ${who} on another port.`);
+    if (err.cause?.message === 'bad port') throw new Error(`PDF++ may not connect to port ${new URL(url).port} (it is kept for other uses). Run ${who} on another port.`);
     throw new Error(`Couldn't reach ${who}: ${err.cause?.message ?? err.message}`);
   }
 }
@@ -535,7 +535,7 @@ function planError({ status, code, param, message, requestId }) {
   switch (code) {
     case 'subscription_sharing_usage_limit_exceeded':
       return Object.assign(
-        new Error(`You've reached a usage limit: your ChatGPT plan's, or the one set for pdf++. See ChatGPT's usage settings.${tail}`),
+        new Error(`You've reached a usage limit: your ChatGPT plan's, or the one set for PDF++. See ChatGPT's usage settings.${tail}`),
         { action: MANAGE_USAGE, stopPlan: true },
       );
     case 'subscription_sharing_user_not_eligible':
@@ -549,7 +549,7 @@ function planError({ status, code, param, message, requestId }) {
       return Object.assign(new Error(`ChatGPT couldn't confirm your sign-in. Sign in again in ${SETTINGS_NAME}.${tail}`), { signIn: true });
     case 'chatpass_v2_scope_not_authorized':
     case 'chatpass_v2_invalid_authorization_context':
-      return new Error(`Your sign-in doesn't let pdf++ use your ChatGPT plan. Choose Continue with ChatGPT in ${SETTINGS_NAME} to allow it.${tail}`);
+      return new Error(`Your sign-in doesn't let PDF++ use your ChatGPT plan. Choose Continue with ChatGPT in ${SETTINGS_NAME} to allow it.${tail}`);
     case 'subscription_sharing_route_not_supported':
       return new Error(`ChatGPT plan use isn't available for this request.${tail}`);
     default:
@@ -643,7 +643,7 @@ function vllmError({ status, message }, base) {
 const escapeAttribute = (text) => String(text).replace(/["<>&]/g, (c) => ({ '"': '&quot;', '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
 
 // The system prompt: the prompt of Summary Settings (DEFAULT_PROMPT unless
-// the person changed it), then what pdf++ always adds: the length and the
+// the person changed it), then what PDF++ always adds: the length and the
 // language chosen, how the document comes, and last the reader's own
 // instructions for the document (the summary panel's "Instructions for this
 // document"), which win where they differ.
@@ -682,7 +682,7 @@ const providers = {
       const status = account.status();
       if (!status.signedIn) throw new Error(`Sign in with ChatGPT in ${SETTINGS_NAME}, or use an OpenAI API key.`);
       if (!status.plan) {
-        throw new Error(`You didn't allow pdf++ to use your ChatGPT plan. Choose Continue with ChatGPT in ${SETTINGS_NAME} to allow it, or use an OpenAI API key.`);
+        throw new Error(`You didn't allow PDF++ to use your ChatGPT plan. Choose Continue with ChatGPT in ${SETTINGS_NAME} to allow it, or use an OpenAI API key.`);
       }
       const models = await account.models(signal);
       const model = conf.model || models[0]?.id;
@@ -701,7 +701,7 @@ const providers = {
       const status = account.status();
       if (!status.signedIn) return { good: false, text: 'Not signed in.' };
       const who = status.email || status.name || 'your ChatGPT account';
-      if (!status.plan) return { good: false, text: `Signed in as ${who}, but pdf++ may not use your ChatGPT plan.` };
+      if (!status.plan) return { good: false, text: `Signed in as ${who}, but PDF++ may not use your ChatGPT plan.` };
       const models = await account.models(signal, { fresh: true });
       return { good: true, text: `Signed in as ${who}. Summaries use your ChatGPT plan.`, lists: { models, fallback: models[0]?.label ?? '' } };
     },
@@ -979,7 +979,7 @@ async function signOut(provider) {
   lists.clear();
   return {
     ...describe(),
-    text: revoked ? 'Signed out.' : "Signed out here, but OpenAI couldn't be told. You can disconnect pdf++ in ChatGPT's settings.",
+    text: revoked ? 'Signed out.' : "Signed out here, but OpenAI couldn't be told. You can disconnect PDF++ in ChatGPT's settings.",
   };
 }
 

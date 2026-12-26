@@ -98,6 +98,12 @@ contextBridge.exposeInMainWorld('api', {
   // Real path of a file dropped onto the window.
   pathForFile: (file) => webUtils.getPathForFile(file),
 
+  // Updates: the newer version to tell about, or null; and when that changes.
+  updateNotice: () => ipcRenderer.invoke('update:notice'),
+  onUpdate: (callback) => subscribe('update:available', callback),
+  getUpdate: () => ipcRenderer.send('update:get'), // its download page, in the browser
+  skipUpdate: (version) => ipcRenderer.send('update:skip', version),
+
   onMenu: (callback) => subscribe('menu', callback),
   onOpenPaths: (callback) => subscribe('app:open-paths', callback),
   onRequestClose: (callback) => subscribe('app:request-close', callback),

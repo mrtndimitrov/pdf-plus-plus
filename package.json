@@ -1,18 +1,18 @@
 {
   "name": "pdf-plus-plus",
-  "productName": "pdf++",
-  "version": "1.1.0",
-  "description": "pdf++, a PDF editor: combine files, add pictures and text, rotate, reorder and delete pages, find, read aloud and summarize.",
+  "productName": "PDF++",
+  "version": "1.2.0",
+  "description": "PDF++, a PDF editor: combine files, add pictures and text, rotate, reorder and delete pages, find, read aloud and summarize.",
   "main": "src/main.js",
   "scripts": {
-    "test": "node --test test/assemble.test.mjs test/textedit.test.mjs test/pagetext.test.mjs",
+    "test": "node --test test/assemble.test.mjs test/textedit.test.mjs test/pagetext.test.mjs test/update.test.mjs",
     "start": "electron .",
     "dist": "node scripts/fetch-ant.mjs && electron-builder --win",
     "icon": "electron scripts/icon/make.cjs",
     "ant": "node scripts/fetch-ant.mjs"
   },
   "keywords": [],
-  "author": "pdf++",
+  "author": "PDF++",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
@@ -25,7 +25,7 @@
   },
   "build": {
     "appId": "pdf-plus-plus.editor",
-    "productName": "pdf++",
+    "productName": "PDF++",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -63,11 +63,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "pdf++",
-      "artifactName": "pdf++ Setup ${version}.${ext}"
+      "shortcutName": "PDF++",
+      "artifactName": "PDF++ Setup ${version}.${ext}"
     },
     "portable": {
-      "artifactName": "pdf++ ${version} portable.${ext}"
+      "artifactName": "PDF++ ${version} portable.${ext}"
     },
     "fileAssociations": [
       {

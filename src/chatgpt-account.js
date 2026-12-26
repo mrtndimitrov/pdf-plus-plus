@@ -4,9 +4,9 @@
 // (OpenAI's "ChatGPT plan usage" for open-source and locally run apps:
 // https://developers.openai.com/siwc/token-sharing-open-source).
 //
-// pdf++ registers itself once for a ChatGPT account: the first sign-in uses
+// PDF++ registers itself once for a ChatGPT account: the first sign-in uses
 // the client id dynamic_agent_client, and the callback brings the client id
-// issued for pdf++ (oaiapp_...), which later sign-ins reuse. Each sign-in goes
+// issued for PDF++ (oaiapp_...), which later sign-ins reuse. Each sign-in goes
 // through the system browser, back to a listener on 127.0.0.1, with PKCE.
 // This computer is the "agent host"; its id (urn:uuid:...) is made once and
 // kept.
@@ -32,7 +32,7 @@ const USAGE_URL = 'https://chatgpt.com/settings/usage';
 const PLAN_SCOPE = 'chatgpt.tokens.use.direct';
 const SCOPES = `openid profile email offline_access resource.invoke ${PLAN_SCOPE}`;
 const NEW_CLIENT = 'dynamic_agent_client';
-const AGENT_NAME = 'pdf++'; // agent_name_hint: the same on every installation
+const AGENT_NAME = 'PDF++'; // agent_name_hint: the same on every installation
 const SIGN_IN_TIMEOUT_MS = 5 * 60_000;
 const REQUEST_TIMEOUT_MS = 30_000;
 const LEEWAY_S = 60; // clock difference allowed when checking the ID token's times
@@ -70,7 +70,7 @@ function wait(ms, signal) {
   });
 }
 
-// The page the browser shows when it comes back to pdf++.
+// The page the browser shows when it comes back to PDF++.
 function callbackPage(title, text) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>body{font:16px/1.5 "Segoe UI",system-ui,sans-serif;max-width:34em;margin:18vh auto;padding:0 24px;color:#1c2230;background:#fff}
@@ -142,7 +142,7 @@ function createChatGptAccount({ file, safeStorage, fetch, openExternal, settings
 
   // Whole or not at all, readable only by this user (Windows: the profile
   // folder already is). Without encryption the tokens aren't written: the
-  // sign-in lasts until pdf++ closes.
+  // sign-in lasts until PDF++ closes.
   function save() {
     const r = load();
     const seal = (value) => (value && canEncrypt() ? { encrypted: safeStorage.encryptString(value).toString('base64') } : undefined);
@@ -285,12 +285,12 @@ function createChatGptAccount({ file, safeStorage, fetch, openExternal, settings
           res.end(callbackPage(title, text));
         };
         if (req.method !== 'GET' || url.pathname !== '/auth/callback') {
-          answer(404, 'Not here', 'This address is only for signing in to pdf++.');
+          answer(404, 'Not here', 'This address is only for signing in to PDF++.');
           return;
         }
         const query = Object.fromEntries(url.searchParams);
         if (query.state !== state) {
-          answer(400, 'This sign-in is out of date', 'Start again from pdf++ (File > Summary Settings).');
+          answer(400, 'This sign-in is out of date', 'Start again from PDF++ (File > Summary Settings).');
           return;
         }
         signal.removeEventListener('abort', stop);
@@ -301,7 +301,7 @@ function createChatGptAccount({ file, safeStorage, fetch, openExternal, settings
 
   /**
    * Opens the browser to sign in, and resolves when it is done (to status()),
-   * or rejects with a message for the person. another: register pdf++ for a
+   * or rejects with a message for the person. another: register PDF++ for a
    * different ChatGPT account (the saved one is replaced once it succeeds).
    * While a sign-in waits, asking again shows its page in the browser again.
    */
@@ -359,10 +359,10 @@ function createChatGptAccount({ file, safeStorage, fetch, openExternal, settings
         const { query, answer } = await callback(server, state, controller.signal);
         try {
           const result = await finish({ query, returning, clientId, redirectUri, verifier, nonce, signal: controller.signal });
-          answer(200, 'Signed in to pdf++', 'You can close this tab and go back to pdf++.');
+          answer(200, 'Signed in to PDF++', 'You can close this tab and go back to PDF++.');
           return result;
         } catch (err) {
-          answer(400, "pdf++ couldn't sign in", err.message);
+          answer(400, "PDF++ couldn't sign in", err.message);
           throw err;
         }
       } finally {
@@ -379,16 +379,16 @@ function createChatGptAccount({ file, safeStorage, fetch, openExternal, settings
   // The callback's code for tokens; the ID token checked; all of it kept.
   async function finish({ query, returning, clientId, redirectUri, verifier, nonce, signal }) {
     if (query.error === 'access_denied') {
-      throw new Error('You didn’t allow pdf++ to use your ChatGPT plan. You can try again, or use an OpenAI API key instead.');
+      throw new Error('You didn’t allow PDF++ to use your ChatGPT plan. You can try again, or use an OpenAI API key instead.');
     }
     if (query.error) throw new Error(`OpenAI turned the sign-in down: ${query.error_description || query.error}`);
     if (!query.code) throw new Error('OpenAI sent no authorization code.');
     let issued = clientId;
     if (!returning) {
-      if (!query.client_id || query.client_id === NEW_CLIENT) throw new Error("OpenAI didn't finish registering pdf++. Try again.");
+      if (!query.client_id || query.client_id === NEW_CLIENT) throw new Error("OpenAI didn't finish registering PDF++. Try again.");
       issued = query.client_id;
     } else if (query.client_id && query.client_id !== clientId) {
-      throw new Error('OpenAI answered for a different registration of pdf++. Try again.');
+      throw new Error('OpenAI answered for a different registration of PDF++. Try again.');
     }
 
     let json;
@@ -405,7 +405,7 @@ function createChatGptAccount({ file, safeStorage, fetch, openExternal, settings
     const r = load();
     if (returning && r.subject && claims.sub !== r.subject) {
       throw new Error(
-        `That is a different ChatGPT account from the one pdf++ is registered with (${r.email || 'the earlier one'}). To use it, choose “Use another account”.`,
+        `That is a different ChatGPT account from the one PDF++ is registered with (${r.email || 'the earlier one'}). To use it, choose “Use another account”.`,
       );
     }
     const scopes = String(json.scope ?? query.scope ?? '').split(/\s+/).filter(Boolean);
@@ -447,7 +447,7 @@ function createChatGptAccount({ file, safeStorage, fetch, openExternal, settings
         r.clientId = ''; // a new registration next time
         r.subject = '';
         save();
-        throw new Error(`OpenAI no longer knows pdf++'s registration. Sign in again in ${where}.`);
+        throw new Error(`OpenAI no longer knows PDF++'s registration. Sign in again in ${where}.`);
       }
       throw err;
     }
@@ -471,7 +471,7 @@ function createChatGptAccount({ file, safeStorage, fetch, openExternal, settings
   }
 
   // The access token stopped working before its time (the person
-  // disconnected pdf++ in ChatGPT, or OpenAI ended it): the next request
+  // disconnected PDF++ in ChatGPT, or OpenAI ended it): the next request
   // refreshes first.
   function dropAccessToken() {
     held = null;
@@ -506,7 +506,7 @@ function createChatGptAccount({ file, safeStorage, fetch, openExternal, settings
   /**
    * Signs out: the renewable session is ended at OpenAI (tried a few times),
    * then the tokens are forgotten here. { revoked }: false when OpenAI
-   * couldn't be told (the person can disconnect pdf++ in ChatGPT's settings).
+   * couldn't be told (the person can disconnect PDF++ in ChatGPT's settings).
    */
   async function signOut() {
     cancelSignIn();
@@ -542,13 +542,13 @@ function createChatGptAccount({ file, safeStorage, fetch, openExternal, settings
     const signedIn = Boolean(r.refreshToken || (held && r.clientId));
     return {
       signedIn,
-      plan: signedIn && r.scopes.includes(PLAN_SCOPE), // the person allowed pdf++ to use the plan
+      plan: signedIn && r.scopes.includes(PLAN_SCOPE), // the person allowed PDF++ to use the plan
       email: r.email,
       name: r.name,
-      registered: Boolean(r.clientId), // pdf++ has been registered with an account before
+      registered: Boolean(r.clientId), // PDF++ has been registered with an account before
       waiting: Boolean(pending),
       welcomed: r.welcomed,
-      kept: canEncrypt(), // the sign-in outlasts pdf++
+      kept: canEncrypt(), // the sign-in outlasts PDF++
     };
   }
 

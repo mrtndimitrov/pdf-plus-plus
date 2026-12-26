@@ -6,7 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>pdf++</title>
+    <title>PDF++</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -310,7 +310,7 @@
           placeholder="For example: Focus on the decisions and who owns them. Use a table for the dates."
         ></textarea>
         <p id="summary-instructions-note" class="summary-instructions-note">
-          Sent with every summary of this document, and followed over Summary Settings where they differ. Kept in pdf++; the file doesn't change. Ctrl+Enter summarizes.
+          Sent with every summary of this document, and followed over Summary Settings where they differ. Kept in PDF++; the file doesn't change. Ctrl+Enter summarizes.
         </p>
       </details>
       <div id="summary-body" class="summary-body" tabindex="0" aria-label="The summary">
@@ -339,6 +339,12 @@
         <span id="reading-text"></span>
         <button type="button" id="reading-pause">Pause</button>
         <button type="button" id="reading-stop">Stop</button>
+      </span>
+      <!-- Shown when there is a newer version. -->
+      <span id="status-update" class="status-update" aria-live="polite" hidden>
+        <span id="update-text"></span>
+        <button type="button" id="update-get" title="Open the download page in your browser">Get it</button>
+        <button type="button" id="update-skip" title="Don't mention this version again">Skip</button>
       </span>
       <span id="status-page" class="status-page"></span>
     </footer>
@@ -440,7 +446,7 @@
                 </div>
               </div>
               <p class="hint">
-                Summaries are made with your ChatGPT plan, with no API charges. You can see what pdf++ uses, and limit
+                Summaries are made with your ChatGPT plan, with no API charges. You can see what PDF++ uses, and limit
                 it, in <button type="button" class="link" data-usage>ChatGPT's usage settings</button>.
                 <button type="button" class="link" id="sum-chatgpt-another" hidden>Use another account</button>
               </p>
@@ -504,7 +510,7 @@
               <option value="Russian"></option>
               <option value="Ukrainian"></option>
             </datalist>
-            <!-- The prompt: how to summarize. pdf++ adds the length, the
+            <!-- The prompt: how to summarize. PDF++ adds the length, the
                  language, the document and its instructions (src/summarize.js). -->
             <div class="field field-block">
               <span id="sum-prompt-label">Prompt</span>
@@ -516,7 +522,7 @@
               ></textarea>
             </div>
             <p id="sum-prompt-note" class="field-note">
-              pdf++ adds after it the length and language above, how the document comes, and the document's own instructions.
+              PDF++ adds after it the length and language above, how the document comes, and the document's own instructions.
               <button type="button" class="link" id="sum-prompt-default">Use the default prompt</button>
             </p>
             <details class="prompt-example">
@@ -541,7 +547,7 @@
         </header>
         <div class="settings-body">
           <p>
-            Summaries in pdf++ now use your ChatGPT plan. You can see how much pdf++ uses, and set a limit for it, in
+            Summaries in PDF++ now use your ChatGPT plan. You can see how much PDF++ uses, and set a limit for it, in
             ChatGPT's usage settings.
           </p>
         </div>

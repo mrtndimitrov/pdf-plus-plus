@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <body style="margin:0">
 <script>
-// The pdf++ icon on a 256 grid: a sheet of paper with "pdf"
+// The PDF++ icon on a 256 grid: a sheet of paper with "PDF"
 // set in bold sans, and the red pencil as a tab at the lower right carrying
 // "++" (md++ has the same, in blue). Below 32 px the letters can't be read, so the
 // small sizes keep the sheet, two lines of text and the red tab with one "+".
@@ -72,11 +72,11 @@ function draw(size) {
     const room = PAGE.x1 - PAGE.x0 - 34;
     for (;;) {
       ctx.font = `700 ${px}px "Sans"`;
-      if (ctx.measureText('pdf').width <= room || px < 40) break;
+      if (ctx.measureText('PDF').width <= room || px < 40) break;
       px -= 2;
     }
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText('pdf', PAGE.x0 + (PAGE.x1 - PAGE.x0 - ctx.measureText('pdf').width) / 2, 132);
+    ctx.fillText('PDF', PAGE.x0 + (PAGE.x1 - PAGE.x0 - ctx.measureText('PDF').width) / 2, 132);
     // lines of text under the heading
     ctx.fillStyle = LINE;
     ctx.beginPath(); ctx.roundRect(44, 162, 70, 12, 6); ctx.fill();

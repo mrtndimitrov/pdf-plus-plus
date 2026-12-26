@@ -1,5 +1,5 @@
 // Puts Anthropic's command-line tool, ant, in vendor\ant for the Windows
-// build (npm run dist runs this first; npm run ant on its own). pdf++ runs it
+// build (npm run dist runs this first; npm run ant on its own). PDF++ runs it
 // for the Claude Console sign-in (`ant auth login`) when the person has no ant
 // of their own. A pinned release, checked against its SHA-256, so a build
 // never takes whatever happens to be newest.

@@ -1,6 +1,6 @@
 'use strict';
 
-// What pdf++ keeps for each document's summaries, by the file's path: the
+// What PDF++ keeps for each document's summaries, by the file's path: the
 // reader's instructions for it ("Instructions for this document" in the
 // summary panel) and its last summary. In summaries.json in the app's data
 // folder, never in the document; the files changed most recently, up to

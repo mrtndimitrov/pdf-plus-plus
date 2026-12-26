@@ -1,4 +1,4 @@
-// Draws the pdf++ icon (draw.html) and writes build/icon.ico (16-256 px, PNG
+// Draws the PDF++ icon (draw.html) and writes build/icon.ico (16-256 px, PNG
 // entries), build/icon.png (512 px, the window icon when run with npm start)
 // and build/icon-sheet.png, every size on light and dark, to look at.
 // Run: npm run icon

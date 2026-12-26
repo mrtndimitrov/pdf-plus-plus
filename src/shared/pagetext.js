@@ -21,7 +21,7 @@
   'use strict';
 
   const FAMILIES = { sans: '"pdfpp Sans", Arial, sans-serif', serif: '"Times New Roman", Times, serif', mono: '"Courier New", Courier, monospace' };
-  // Ascent and descent as shares of the font size: the fonts pdf++ writes with.
+  // Ascent and descent as shares of the font size: the fonts PDF++ writes with.
   const SHAPES = { sans: [0.905, -0.212], serif: [0.891, -0.216], mono: [0.833, -0.3] };
   const evenly = (text) => text.length;
 

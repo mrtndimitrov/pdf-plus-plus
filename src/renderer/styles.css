@@ -1,4 +1,4 @@
-/* pdf++: a light table. Pages lie on the desk as white paper (also in the
+/* PDF++: a light table. Pages lie on the desk as white paper (also in the
    dark theme: they are the document), the chrome around them is quiet
    graphite, and one accent, the editor's red pencil, marks state: the
    active tab, the tool in hand, what is selected.
@@ -1052,10 +1052,17 @@ select option {
 }
 
 /* Reading aloud: what is being read, then Pause and Stop. */
-.status-reading {
+.status-reading,
+.status-update {
   display: flex;
   min-width: 0;
   gap: 10px;
+}
+
+/* A newer version: what it is, then Get it and Skip. */
+.status-update {
+  flex: none;
+  color: var(--ink);
 }
 
 #reading-text {
@@ -1066,7 +1073,8 @@ select option {
   white-space: nowrap;
 }
 
-.status-reading button {
+.status-reading button,
+.status-update button {
   flex: none;
   padding: 0;
   border: 0;
@@ -1076,7 +1084,8 @@ select option {
   text-underline-offset: 0.18em;
 }
 
-.status-reading button:hover {
+.status-reading button:hover,
+.status-update button:hover {
   background: none;
 }
 
@@ -1795,7 +1804,7 @@ button.link:hover {
   line-height: 1.45;
 }
 
-/* The whole prompt, as pdf++ would send it with these settings. */
+/* The whole prompt, as PDF++ would send it with these settings. */
 .prompt-example {
   margin: 2px 0 4px;
   font-size: 12px;

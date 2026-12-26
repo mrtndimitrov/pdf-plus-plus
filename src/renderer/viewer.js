@@ -11,7 +11,7 @@ const T = window.pdfPageText;
 export const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
 const MIN_SIZE = 4; // points: the smallest box a drag makes
 
-// Where the baseline sits in a line of each font pdf++ writes with (ascent,
+// Where the baseline sits in a line of each font PDF++ writes with (ascent,
 // descent, units per em: Liberation Sans, Times New Roman, Courier New, the
 // same in bold and italic). Saving reads them from the fonts themselves.
 const METRICS = { sans: [1854, -434, 2048], serif: [1825, -443, 2048], mono: [1705, -615, 2048] };

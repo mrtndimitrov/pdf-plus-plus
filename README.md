@@ -1,10 +1,10 @@
-# pdf++
+# PDF++
 
 A free PDF editor for Windows. No account needed, and your PDFs stay on your PC.
 
-### [⬇ Download pdf++](https://github.com/mrtndimitrov/pdf-plus-plus/releases/latest)
+### [⬇ Download PDF++](https://github.com/mrtndimitrov/pdf-plus-plus/releases/latest)
 
-![pdf++ with a PDF open: its pages at the left, the page in the middle](docs/images/pages.png)
+![PDF++ with a PDF open: its pages at the left, the page in the middle](docs/images/pages.png)
 
 ## What it does
 
@@ -22,23 +22,23 @@ A free PDF editor for Windows. No account needed, and your PDFs stay on your PC.
 
 You need Windows 10 or 11, 64-bit. On the [download page](https://github.com/mrtndimitrov/pdf-plus-plus/releases/latest), under **Assets**, pick one:
 
-- **Setup**: installs pdf++ for you only, so no admin rights are needed.
+- **Setup**: installs PDF++ for you only, so no admin rights are needed.
 - **portable**: one file that runs without installing.
 
-**Windows may say "Windows protected your PC".** pdf++ isn't code-signed, so Windows doesn't know who made it. If you downloaded it from this page, click **More info**, then **Run anyway**. The release notes list each file's SHA-256 if you want to check your download.
+**Windows may say "Windows protected your PC".** PDF++ isn't code-signed, so Windows doesn't know who made it. If you downloaded it from this page, click **More info**, then **Run anyway**. The release notes list each file's SHA-256 if you want to check your download.
 
-To update, download the new version and install it over the old one. pdf++ doesn't check for updates itself.
+**Updates:** PDF++ says in its status bar when a new version is out. Download it and install it over the old one; your settings stay. You can turn this off under **Help > Check Automatically**.
 
 ## Good to know
 
-- A changed line gets the closest of pdf++'s fonts, and the lines after it don't move.
+- A changed line gets the closest of PDF++'s fonts, and the lines after it don't move.
 - **Cover** hides text but doesn't remove it from the file. To remove something for good, delete the page.
 - Scanned pages are pictures: their text can't be searched, read aloud or summarized.
 - Forms can't be filled in, and password-protected PDFs don't open.
 
 ## Privacy
 
-pdf++ works on your PC and doesn't upload your PDFs. There are two exceptions, only when you use them: **Read aloud** and **Summarize** send the document's text to the service you chose in their settings. Your keys are stored encrypted on your PC.
+PDF++ works on your PC and doesn't upload your PDFs. There are two exceptions, only when you use them: **Read aloud** and **Summarize** send the document's text to the service you chose in their settings. Once a day PDF++ also asks GitHub whether there is a new version, without sending anything about you or your documents. Your keys are stored encrypted on your PC.
 
 ## Problems and ideas
 
