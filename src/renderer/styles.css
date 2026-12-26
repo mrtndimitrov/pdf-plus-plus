@@ -1,0 +1,2035 @@
+/* pdf++: a light table. Pages lie on the desk as white paper (also in the
+   dark theme: they are the document), the chrome around them is quiet
+   graphite, and one accent, the editor's red pencil, marks state: the
+   active tab, the tool in hand, what is selected.
+
+   Light and dark: each colour is light-dark(light, dark); the main process
+   sets the theme for the whole app (prefers-color-scheme follows it). */
+
+@font-face {
+  font-family: "pdfpp Sans";
+  src: url("../../node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "pdfpp Sans";
+  src: url("../../node_modules/pdfjs-dist/standard_fonts/LiberationSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
+
+@font-face {
+  font-family: "pdfpp Sans";
+  src: url("../../node_modules/pdfjs-dist/standard_fonts/LiberationSans-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "pdfpp Sans";
+  src: url("../../node_modules/pdfjs-dist/standard_fonts/LiberationSans-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --desk: light-dark(#e9ebee, #14161a);      /* chrome and the table under the pages; main.js DESK too */
+  --panel: light-dark(#f3f4f6, #1b1e24);     /* toolbar, tool strip, thumbnails */
+  --paper: #ffffff;                           /* pages, always white */
+  --ink: light-dark(#1c2230, #e2e5ea);
+  --graphite: light-dark(#5d6470, #8d94a0);
+  --rule: light-dark(#d5d9df, #2b2f37);
+  --pencil: light-dark(#c0362c, #ff8a7d);    /* accent */
+  --pencil-ink: light-dark(#ffffff, #2a0d0a);
+  --tint: light-dark(#e1e4e9, #262a32);
+  --chip: light-dark(#ffffff, #2c313a);      /* the tool in hand */
+  --selection: light-dark(rgb(192 54 44 / 0.12), rgb(255 138 125 / 0.16));
+  --shadow: light-dark(0 1px 3px rgb(20 24 32 / 0.18), 0 1px 4px rgb(0 0 0 / 0.6));
+
+  --reading: light-dark(rgb(192 54 44 / 0.13), rgb(192 54 44 / 0.13)); /* the paragraphs being read aloud: on paper, always white */
+  --ok: light-dark(#2b6e3f, #8fcf9c);         /* a check that went well */
+  --alert: light-dark(#b42318, #ff9a8c);      /* one that didn't */
+  --find-match: rgb(245 190 30 / 0.45);       /* on paper too */
+  --find-current: rgb(240 120 20 / 0.62);
+  --text-selection: rgb(60 120 230 / 0.32);
+
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: grid;
+  /* The second column is the summary panel's (none while it is closed). */
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  background: var(--desk);
+  color: var(--ink);
+  font: 13px/1.4 var(--font-ui);
+}
+
+:focus-visible {
+  outline: 2px solid var(--pencil);
+  outline-offset: 1px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--tint);
+}
+
+button:disabled {
+  opacity: 0.38;
+  background: none;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--pencil);
+  color: var(--pencil-ink);
+}
+
+button.primary:hover {
+  background: color-mix(in srgb, var(--pencil) 88%, var(--ink));
+}
+
+select {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 12.5px var(--font-ui);
+}
+
+select option {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- toolbar */
+
+.toolbar,
+.toolstrip,
+.statusbar {
+  grid-column: 1 / -1;
+}
+
+.toolbar {
+  display: flex;
+  align-items: stretch;
+  min-height: 42px;
+  padding: 0 10px 0 4px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel);
+  user-select: none;
+}
+
+.file-actions,
+.actions,
+.page-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+}
+
+.file-actions {
+  padding-left: 4px;
+}
+
+.file-actions::after {
+  content: "";
+  width: 1px;
+  height: 20px;
+  margin-left: 7px;
+  background: var(--rule);
+}
+
+.actions {
+  gap: 6px;
+  padding-left: 16px;
+}
+
+.toolbar-rule {
+  width: 1px;
+  height: 16px;
+  margin: 0 5px;
+  background: var(--rule);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--graphite);
+}
+
+.icon-button:hover {
+  color: var(--ink);
+}
+
+.icon-button svg,
+.tool svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--ink);
+}
+
+/* Read aloud: a speaker, and while reading a red-pencil stop square. */
+#btn-read .when-reading,
+#btn-read[aria-pressed="true"] .when-idle {
+  display: none;
+}
+
+#btn-read[aria-pressed="true"] .when-reading {
+  display: block;
+}
+
+#btn-read[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--pencil);
+}
+
+#btn-read .when-reading rect {
+  fill: currentColor;
+}
+
+/* Summarize: red pencil while a summary is being written (a click stops it). */
+#btn-summarize[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--pencil);
+}
+
+/* Reading speed: "1×" in graphite beside the speaker, with a small chevron. */
+.speed-picker {
+  position: relative;
+  display: grid;
+  align-items: center;
+  color: var(--graphite);
+}
+
+.speed-picker:hover {
+  color: var(--ink);
+}
+
+.speed-picker select {
+  appearance: none;
+  height: 30px;
+  padding: 0 17px 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: 12.5px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.speed-picker select:hover {
+  background: var(--tint);
+}
+
+.speed-picker option {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.speed-picker svg {
+  position: absolute;
+  right: 6px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  pointer-events: none;
+}
+
+#btn-theme .sun,
+#btn-theme.is-dark .moon {
+  display: none;
+}
+
+#btn-theme.is-dark .sun {
+  display: block;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+}
+
+.zoom-level {
+  min-width: 48px;
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 6px;
+  color: var(--graphite);
+  font: 12.5px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom-level:hover {
+  color: var(--ink);
+}
+
+/* A narrow window: still one row, at its usual height. The tabs make room
+   first (the strip scrolls), then the commands that are also in the menu bar,
+   with their keys: the zoom buttons and the theme, then Save As, the
+   read-aloud settings, Summarize and closing tabs (each tab keeps its ×). */
+@media (max-width: 949px) {
+  .zoom,
+  #btn-theme {
+    display: none;
+  }
+}
+
+@media (max-width: 799px) {
+  .file-actions > [data-action="save-as"],
+  .file-actions > [data-action="read-settings"],
+  .file-actions > #btn-summarize,
+  .file-actions > .toolbar-rule:has(+ #btn-summarize),
+  .file-actions > [data-action="close-tab"],
+  .file-actions > [data-action="close-all"],
+  .file-actions > .toolbar-rule:has(+ [data-action="close-tab"]) {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------- tabs */
+
+.tabs {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: -1px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: min(128px, 100%);
+  max-width: 240px;
+  padding: 0 6px 0 14px;
+  color: var(--graphite);
+  font: 500 13px/1.2 var(--font-ui);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.tab + .tab::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  bottom: 13px;
+  left: 0;
+  border-left: 1px solid var(--rule);
+}
+
+.tab:hover,
+.tab[aria-selected="true"] {
+  color: var(--ink);
+}
+
+.tab[aria-selected="true"] {
+  box-shadow: inset 0 -2px 0 var(--pencil);
+}
+
+.tab:focus-visible {
+  outline-offset: -3px;
+}
+
+.tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Its folder, when two open files have the same name. */
+.tab-dir {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 90px;
+  overflow: hidden;
+  color: var(--graphite);
+  font-size: 11.5px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.tab-dir:empty {
+  display: none;
+}
+
+.tab-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--graphite);
+  visibility: hidden;
+}
+
+.tab:hover .tab-close,
+.tab[aria-selected="true"] .tab-close,
+.tab.is-dirty .tab-close {
+  visibility: visible;
+}
+
+.tab-close:hover {
+  color: var(--ink);
+}
+
+.tab-dot {
+  display: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pencil);
+}
+
+.tab.is-dirty .tab-close:not(:hover) svg {
+  display: none;
+}
+
+.tab.is-dirty .tab-close:not(:hover) .tab-dot {
+  display: block;
+}
+
+.tab-scroll {
+  display: none;
+  flex: none;
+  align-self: center;
+  place-items: center;
+  width: 20px;
+  height: 30px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--graphite);
+}
+
+.tabs-overflow .tab-scroll {
+  display: grid;
+}
+
+.tab-scroll:hover {
+  color: var(--ink);
+}
+
+.tab-scroll svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* -------------------------------------------------------------- toolstrip */
+
+/* The tools for the open document: on its pages at the left (with their
+   options), the pages themselves at the right. */
+.toolstrip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 10px 0 8px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel);
+  user-select: none;
+}
+
+.toolstrip.is-off .tools,
+.toolstrip.is-off .tool-options,
+.toolstrip.is-off .page-actions {
+  visibility: hidden;
+}
+
+.tools {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border-radius: 6px;
+  color: var(--graphite);
+}
+
+.tool:hover {
+  color: var(--ink);
+}
+
+.tool[aria-checked="true"] {
+  background: var(--chip);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--pencil), var(--shadow);
+}
+
+.tool .mark {
+  stroke: #e0b400;
+  stroke-width: 2.4;
+}
+
+.tool-options {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tool-options > * {
+  flex: none;
+}
+
+#opt-bold b {
+  font: 700 14px "pdfpp Sans", sans-serif;
+}
+
+#opt-italic i {
+  font: italic 400 15px "Times New Roman", serif;
+}
+
+.swatches {
+  display: flex;
+  gap: 4px;
+  padding-left: 4px;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: 50%;
+  background: var(--swatch);
+}
+
+.swatch:hover {
+  background: var(--swatch);
+  transform: scale(1.08);
+}
+
+.swatch[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--pencil);
+}
+
+/* A narrower window: the tools keep their icons only; then Undo and Redo
+   leave the strip (they are in the Edit menu, and Ctrl+Z / Ctrl+Y). */
+@media (max-width: 1339px) {
+  .tool span {
+    display: none;
+  }
+
+  .tool {
+    padding: 0 7px;
+  }
+}
+
+@media (max-width: 999px) {
+  .page-actions [data-action="undo"],
+  .page-actions [data-action="redo"],
+  .page-actions .toolbar-rule:has(+ [data-action="undo"]) {
+    display: none;
+  }
+
+  .tool {
+    padding: 0 6px;
+  }
+
+  .swatch {
+    width: 20px;
+    height: 20px;
+  }
+
+  .swatches {
+    gap: 3px;
+  }
+}
+
+/* Narrower still: the same buttons, packed closer. */
+@media (max-width: 859px) {
+  .toolstrip {
+    gap: 6px;
+    padding: 0 6px;
+  }
+
+  .tool {
+    padding: 0 4px;
+  }
+
+  .page-actions .icon-button,
+  #opt-bold,
+  #opt-italic {
+    width: 26px;
+  }
+
+  #opt-font,
+  #opt-size,
+  #opt-width {
+    padding: 0 2px;
+  }
+
+  .tool-options {
+    gap: 4px;
+  }
+}
+
+/* -------------------------------------------------------------- workspace */
+
+.workspace {
+  position: relative;
+  isolation: isolate; /* the find bar stacks inside it */
+  grid-row: 3; /* with the summary panel, which covers it in a narrow window */
+  grid-column: 1;
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.workspace.no-thumbs {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
+.workspace.no-thumbs .thumbs {
+  visibility: hidden;
+}
+
+/* Thumbnails: the pages in order, to pick, drag into a new order, or drop
+   files between. */
+.thumbs {
+  overflow-y: auto;
+  padding: 12px 0 24px;
+  border-right: 1px solid var(--rule);
+  background: var(--panel);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+  user-select: none;
+}
+
+.thumbs:focus {
+  outline: none;
+}
+
+.thumb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 0;
+  cursor: default;
+}
+
+.thumb-page {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.thumb-page canvas,
+.thumb-page img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.thumb-num {
+  min-width: 26px;
+  padding: 0 6px;
+  border-radius: 9px;
+  color: var(--graphite);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.thumb.is-current .thumb-num {
+  background: var(--tint);
+  color: var(--ink);
+}
+
+.thumb.is-selected .thumb-page {
+  outline: 2px solid var(--pencil);
+  outline-offset: 2px;
+}
+
+.thumb.is-selected .thumb-num {
+  background: var(--pencil);
+  color: var(--pencil-ink);
+}
+
+.thumbs:focus-visible .thumb.is-current .thumb-page {
+  outline: 2px dashed var(--pencil);
+  outline-offset: 2px;
+}
+
+.thumb.is-dragged {
+  opacity: 0.4;
+}
+
+/* Where dragged pages or dropped files will go. */
+.thumb.drop-before::before,
+.thumb.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--pencil);
+}
+
+.thumb.drop-before::before {
+  top: -2px;
+}
+
+.thumb.drop-after::after {
+  bottom: -2px;
+}
+
+/* The pages, one under another on the desk. */
+.viewer {
+  position: relative;
+  user-select: none; /* text on the pages is selected by selection.js */
+  overflow: auto;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--graphite) 45%, transparent) transparent;
+}
+
+.pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: min-content;
+  padding: 20px 24px 40px;
+}
+
+.sheet {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.page {
+  position: relative;
+  flex: none;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+/* A picture page: the picture turned with the page (app.js sets its size). */
+.page > .page-picture,
+.thumb-page > .page-picture {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+}
+
+.page canvas,
+.page > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.page-num {
+  flex: none;
+  margin-bottom: 10px;
+  color: var(--graphite);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.items {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.viewer[data-tool="text"] .items,
+.viewer[data-tool="edit"] .items {
+  cursor: text;
+}
+
+/* Text to select under the pointer (Select tool). */
+.viewer.over-text .items {
+  cursor: text;
+}
+
+/* Marked on the pages: text selected, found or being read aloud. */
+.marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.marks > div {
+  position: absolute;
+  border-radius: 1.5px;
+}
+
+.mark-selection {
+  background: var(--text-selection);
+}
+
+.mark-find {
+  background: var(--find-match);
+}
+
+.mark-find-current {
+  background: var(--find-current);
+}
+
+.marks > .mark-reading {
+  border-radius: 4px;
+  background: var(--reading);
+}
+
+/* Edit text: the line of the PDF under the pointer. */
+.line-hover {
+  position: absolute;
+  border-radius: 2px;
+  outline: 1.5px solid var(--pencil);
+  outline-offset: 1px;
+  background: var(--selection);
+  pointer-events: none;
+}
+
+/* Where a line of the PDF was taken out (or is covered): its own colour. */
+.item-erase {
+  pointer-events: none;
+}
+
+.viewer[data-tool="highlight"] .items,
+.viewer[data-tool="cover"] .items,
+.viewer[data-tool="pen"] .items {
+  cursor: crosshair;
+}
+
+/* ------------------------------------------------------- added to pages */
+
+/* An item is laid out in the turn it was added in, placed by its top-left
+   corner and turned to fit the page (items.js). */
+.item {
+  position: absolute;
+}
+
+.viewer[data-tool="select"] .item {
+  cursor: move;
+}
+
+.item-text {
+  /* LINE_HEIGHT and TEXT_PAD in src/shared/assemble.js */
+  line-height: 1.2;
+  white-space: pre;
+  outline: none;
+  overflow-wrap: normal;
+  cursor: inherit;
+}
+
+.item-text.is-editing {
+  cursor: text;
+  user-select: text;
+}
+
+.font-sans {
+  font-family: "pdfpp Sans", Arial, sans-serif;
+}
+
+.font-serif {
+  font-family: "Times New Roman", Times, serif;
+}
+
+.font-mono {
+  font-family: "Courier New", Courier, monospace;
+}
+
+.item-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.item-pen svg {
+  display: block;
+  overflow: visible;
+}
+
+.item.is-selected {
+  outline: 1px dashed var(--pencil);
+  outline-offset: 2px;
+}
+
+.item-text.is-editing {
+  outline: 1px solid var(--pencil);
+}
+
+.handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 1.5px solid var(--pencil);
+  border-radius: 2px;
+  background: #ffffff;
+}
+
+.handle[data-corner="nw"],
+.handle[data-corner="se"] {
+  cursor: nwse-resize;
+}
+
+.handle[data-corner="ne"],
+.handle[data-corner="sw"] {
+  cursor: nesw-resize;
+}
+
+/* A box being dragged out with Highlight or Cover. */
+.rubber {
+  position: absolute;
+  border: 1px dashed var(--pencil);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- welcome */
+
+.welcome {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--desk);
+}
+
+.welcome-card {
+  max-width: 420px;
+  text-align: center;
+}
+
+.welcome h1 {
+  margin: 0 0 10px;
+  font: 600 44px/1 var(--font-ui);
+  letter-spacing: -0.02em;
+}
+
+.welcome h1 span {
+  color: var(--pencil);
+}
+
+.welcome h2 {
+  margin: 0 0 8px;
+  font: 600 20px/1.2 var(--font-ui);
+}
+
+.welcome p {
+  margin: 0 0 18px;
+  color: var(--graphite);
+  font-size: 14px;
+}
+
+.welcome .hint {
+  margin: 16px 0 0;
+  font-size: 12.5px;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.welcome-actions button {
+  height: 34px;
+  padding: 0 16px;
+  border-color: var(--rule);
+  border-radius: 7px;
+  font-size: 13.5px;
+}
+
+.welcome-actions button.primary {
+  border-color: transparent;
+}
+
+/* -------------------------------------------------------------- statusbar */
+
+.statusbar {
+  grid-row: 4;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 26px;
+  padding: 0 14px;
+  border-top: 1px solid var(--rule);
+  background: var(--panel);
+  color: var(--graphite);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.status-path {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-message {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+
+/* Reading aloud: what is being read, then Pause and Stop. */
+.status-reading {
+  display: flex;
+  min-width: 0;
+  gap: 10px;
+}
+
+#reading-text {
+  max-width: 42vw;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-reading button {
+  flex: none;
+  padding: 0;
+  border: 0;
+  color: var(--pencil);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.status-reading button:hover {
+  background: none;
+}
+
+.status-page {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Saving: the pointer says so. */
+body.is-busy,
+body.is-busy * {
+  cursor: progress !important;
+}
+
+/* ------------------------------------------------------------------- find */
+
+.find-bar {
+  position: absolute;
+  top: 8px;
+  right: 22px; /* clear of the scroll bar */
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: calc(100% - 30px);
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+}
+
+.find-bar[hidden] {
+  display: none;
+}
+
+.find-bar .icon-button {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.find-expand svg {
+  transition: transform 120ms ease-out;
+}
+
+.find-expand[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.find-rows {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.find-row[hidden] {
+  display: none;
+}
+
+.find-field {
+  display: flex;
+  align-items: center;
+  width: 280px;
+  min-width: 120px;
+  flex: 0 1 auto;
+  height: 28px;
+  padding-right: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--desk);
+}
+
+.find-field:focus-within {
+  border-color: var(--pencil);
+  outline: 1px solid var(--pencil);
+}
+
+.find-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.find-field input::placeholder {
+  color: var(--graphite);
+  opacity: 0.8;
+}
+
+.find-field input[aria-invalid="true"] {
+  color: var(--alert);
+}
+
+.find-option {
+  flex: none;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--graphite);
+  font: 12px/1 var(--font-mono);
+}
+
+.find-option[aria-pressed="true"] {
+  border-color: var(--pencil);
+  background: color-mix(in srgb, var(--pencil) 14%, transparent);
+  color: var(--pencil);
+}
+
+.find-word-icon {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.find-count {
+  flex: none;
+  min-width: 82px;
+  padding: 0 6px;
+  color: var(--graphite);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.find-count[data-state="bad"] {
+  color: var(--alert);
+}
+
+.find-action {
+  flex: none;
+  height: 28px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.find-bar .icon-button:disabled {
+  background: none;
+  cursor: default;
+  opacity: 0.4;
+}
+
+.find-action:disabled {
+  color: var(--graphite);
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* ---------------------------------------------------------- summary panel */
+
+/* The summary: a column beside the document. Its foot is the desk, as the
+   settings dialog's. */
+.summary-panel {
+  position: relative;
+  z-index: 2; /* over the workspace, where it covers it (a narrow window) */
+  grid-row: 3;
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  /* The width dragged to (summary.js, --summary-width), else about a third of the
+     window; never under 260px, and leaving the document 360px. */
+  width: clamp(260px, var(--summary-width, clamp(300px, 32vw, 460px)), max(260px, 100vw - 360px));
+  min-height: 0;
+  border-left: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.summary-panel[hidden] {
+  display: none;
+}
+
+/* The panel's left edge, to drag: a grab area wider than the line, leaning
+   into the panel, away from the document's scrollbar. It lights up when
+   pointed at. */
+.summary-resizer {
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  z-index: 3;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.summary-resizer::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  width: 3px;
+  background: var(--pencil);
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.summary-resizer:hover::after {
+  opacity: 1;
+  transition-delay: 150ms;
+}
+
+.summary-resizer:focus-visible {
+  outline: none;
+}
+
+.summary-resizer:focus-visible::after,
+body.resizing .summary-resizer::after {
+  opacity: 1;
+  transition-delay: 0ms;
+}
+
+.summary-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 8px 6px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.summary-heading {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.summary-head h2 {
+  flex: none;
+  margin: 0;
+  font: 600 17px/1.2 var(--font-ui);
+}
+
+.summary-source {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--graphite);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The document's own instructions for its summaries: a line under the head
+   that unfolds into a field. Folded, the line shows them as far as they fit. */
+.summary-instructions {
+  flex: none;
+  border-bottom: 1px solid var(--rule);
+  font-size: 12.5px;
+}
+
+.summary-instructions > summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 16px 6px 21px;
+  color: var(--graphite);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.summary-instructions > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A chevron: pointing right folded, down unfolded. */
+.summary-instructions > summary::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  transition: transform 120ms ease-out;
+}
+
+.summary-instructions[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.summary-instructions > summary:hover {
+  color: var(--ink);
+}
+
+.summary-instructions > summary:focus-visible {
+  outline: 2px solid var(--pencil);
+  outline-offset: -2px;
+}
+
+.summary-instructions > summary > span:first-of-type {
+  flex: none;
+}
+
+.summary-instructions-preview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summary-instructions-preview.is-none {
+  color: var(--graphite);
+  opacity: 0.8;
+}
+
+.summary-instructions[open] .summary-instructions-preview {
+  display: none;
+}
+
+.summary-instructions textarea {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 36px);
+  min-height: 60px;
+  max-height: 40vh;
+  margin: 0 16px 0 20px;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 13px/1.45 var(--font-ui);
+  resize: vertical;
+}
+
+.summary-instructions textarea::placeholder {
+  color: var(--graphite);
+  opacity: 0.8;
+}
+
+.summary-instructions textarea:focus-visible {
+  border-color: var(--pencil);
+  outline: 1px solid var(--pencil);
+  outline-offset: 0;
+}
+
+.summary-instructions-note {
+  margin: 6px 16px 10px 20px;
+  color: var(--graphite);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.summary-body {
+  flex: 1;
+  min-height: 0;
+  padding: 18px 22px 28px 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+
+.summary-body:focus-visible {
+  outline-offset: -2px;
+}
+
+.summary-foot {
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px 12px 20px;
+  border-top: 1px solid var(--rule);
+  background: var(--desk);
+}
+
+.summary-plan {
+  margin: 0;
+  color: var(--graphite);
+  font-size: 12px;
+}
+
+.summary-plan[hidden] {
+  display: none;
+}
+
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.summary-actions button {
+  padding-inline: 8px; /* the four fit on one row at the usual width */
+  border-color: var(--rule);
+}
+
+.summary-actions button:disabled {
+  opacity: 0.45;
+  background: none;
+  cursor: default;
+}
+
+/* A text link that is a button: Manage usage, Summary Settings…. */
+button.link {
+  padding: 0;
+  border: 0;
+  color: var(--pencil);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+button.link:hover {
+  background: none;
+}
+
+/* A narrow window: the summary covers the document instead of squeezing it. */
+@media (max-width: 799px) {
+  body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary-panel {
+    grid-column: 1;
+    width: auto;
+    border-left: 0;
+  }
+
+  .summary-resizer {
+    display: none;
+  }
+}
+
+/* The summary itself. */
+.prose {
+  font: 14px/1.6 var(--font-ui);
+  overflow-wrap: break-word;
+  hyphens: auto;
+  user-select: text;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+  margin: 1.8em 0 0.5em;
+  font-weight: 600;
+  line-height: 1.25;
+  hyphens: manual;
+}
+
+.prose h1 {
+  font-size: 1.5em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.prose h2 {
+  font-size: 1.25em;
+}
+
+.prose h3 {
+  font-size: 1.12em;
+}
+
+.prose h4 {
+  font-size: 1.06em;
+}
+
+.prose h5,
+.prose h6 {
+  font-size: 1em;
+  color: var(--graphite);
+}
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose blockquote,
+.prose pre,
+.prose table,
+.prose figure {
+  margin: 0 0 1.1em;
+}
+
+.prose a {
+  color: var(--pencil);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.prose strong {
+  font-weight: 650;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.6em;
+}
+
+.prose li + li,
+.prose li > ul,
+.prose li > ol {
+  margin-top: 0.3em;
+}
+
+.prose li > ul,
+.prose li > ol {
+  margin-bottom: 0;
+}
+
+.prose blockquote {
+  padding: 0 0 0 1.2em;
+  border-left: 3px solid var(--rule);
+  margin-left: 0;
+  color: var(--graphite);
+}
+
+.prose hr {
+  height: 0;
+  margin: 2.4em auto;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  width: 30%;
+}
+
+.prose code,
+.prose kbd,
+.prose samp {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+}
+
+.prose :not(pre) > code {
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  background: var(--tint);
+}
+
+.prose pre {
+  overflow: auto;
+  padding: 16px 18px;
+  border-radius: 6px;
+  background: var(--desk);
+  line-height: 1.55;
+  hyphens: none;
+}
+
+.prose pre code {
+  font-size: 0.8em;
+}
+
+.prose table {
+  display: block;
+  max-width: 100%;
+  overflow: auto;
+  border-collapse: collapse;
+  font-size: 0.92em;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.prose th,
+.prose td {
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.prose th {
+  border-bottom: 2px solid var(--ink);
+  font-weight: 600;
+}
+
+/* Column alignment from the Markdown (:--, :-:, --:) wins; headers default left. */
+.prose th:not([align]) {
+  text-align: left;
+}
+
+.prose .is-reading {
+  border-radius: 4px;
+  background: var(--reading);
+  box-shadow: 0 0 0 4px var(--reading);
+}
+
+/* ------------------------------------------------------- settings dialog */
+
+/* Read Aloud Settings: a sheet over the desk. Labels left, controls right; one column when
+   the window is narrow. */
+.settings {
+  width: min(580px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 18px 48px rgb(15 20 30 / 0.22);
+}
+
+.settings::backdrop {
+  background: rgb(15 18 24 / 0.32);
+}
+
+.settings[open] {
+  display: flex;
+}
+
+.settings form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.settings-head {
+  padding: 18px 24px 4px;
+}
+
+.settings h2 {
+  margin: 0;
+  font: 600 20px/1.2 var(--font-ui);
+}
+
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 24px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.settings h3 {
+  margin: 18px 0 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--graphite);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 5px 0;
+}
+
+.field-row {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings input[type="text"],
+.settings input[type="password"],
+.settings select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.settings input::placeholder {
+  color: var(--graphite);
+  opacity: 0.8;
+}
+
+.settings input:focus-visible,
+.settings select:focus-visible,
+.settings textarea:focus-visible {
+  border-color: var(--pencil);
+  outline: 1px solid var(--pencil);
+  outline-offset: 0;
+}
+
+/* A field with its label above it: the summary prompt. */
+.field-block {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.settings textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 120px;
+  max-height: 50vh;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 12.5px/1.5 var(--font-ui);
+  resize: vertical;
+}
+
+.field-note {
+  margin: 2px 0 6px;
+  color: var(--graphite);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* The whole prompt, as pdf++ would send it with these settings. */
+.prompt-example {
+  margin: 2px 0 4px;
+  font-size: 12px;
+}
+
+.prompt-example > summary {
+  width: fit-content;
+  color: var(--pencil);
+  cursor: pointer;
+}
+
+.prompt-example pre {
+  max-height: 240px;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--desk);
+  color: var(--ink);
+  font: 11.5px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  scrollbar-width: thin;
+}
+
+.settings .field-row button,
+#set-check {
+  flex: none;
+  border-color: var(--rule);
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 0;
+}
+
+.check input {
+  margin: 0;
+  accent-color: var(--pencil);
+}
+
+.hint {
+  margin: 0 0 6px 184px;
+  color: var(--graphite);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.check + .hint {
+  margin-left: 24px;
+}
+
+.service-status {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* A dot says how the check went: green, red, or graphite while checking. */
+.service-status:not(:empty)::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--graphite);
+  vertical-align: 1px;
+}
+
+.service-status[data-state="good"]::before {
+  background: var(--ok);
+}
+
+.service-status[data-state="bad"] {
+  color: var(--alert);
+}
+
+.service-status[data-state="bad"]::before {
+  background: var(--alert);
+}
+
+/* Waiting for an answer: the dot breathes. */
+.service-status[data-state="busy"]::before {
+  animation: breathe 1.2s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-status[data-state="busy"]::before {
+    animation: none;
+  }
+}
+
+/* An account in Summary Settings: who is signed in, and the buttons to sign
+   in or out. Continue with ChatGPT is set in ChatGPT's own black and white. */
+.account-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.account-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-row button {
+  flex: none;
+  border-color: var(--rule);
+}
+
+.account-row button[hidden] {
+  display: none;
+}
+
+.account-row .chatgpt-button {
+  border-color: light-dark(#0d0d0d, #ffffff);
+  background: light-dark(#0d0d0d, #ffffff);
+  color: light-dark(#ffffff, #0d0d0d);
+  font-weight: 600;
+}
+
+.account-row .chatgpt-button:hover {
+  background: light-dark(#333333, #e3e3e3);
+}
+
+.settings code {
+  font: 12px var(--font-mono);
+}
+
+.hint button.link[hidden] {
+  display: none;
+}
+
+/* A short message in the settings' style: "You're using your ChatGPT plan". */
+.settings.notice {
+  width: min(440px, calc(100vw - 32px));
+}
+
+.notice .settings-body p {
+  margin: 10px 0 6px;
+  line-height: 1.5;
+}
+
+.notice .settings-foot button:not(.primary) {
+  border-color: var(--rule);
+}
+
+.settings-foot .spacer {
+  flex: 1;
+}
+
+.settings-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 24px;
+  border-top: 1px solid var(--rule);
+  background: var(--desk);
+  border-radius: 0 0 10px 10px;
+}
+
+@media (max-width: 560px) {
+  .field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .hint {
+    margin-left: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ print */
+
+/* File > Print: only the pages print.js has drawn, each on a sheet of its own. */
+.print-pages {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  html,
+  body {
+    height: auto;
+    background: #ffffff;
+  }
+
+  body {
+    display: block;
+    overflow: visible;
+  }
+
+  body > :not(.print-pages) {
+    display: none !important;
+  }
+
+  .print-pages {
+    display: block;
+  }
+
+  .print-sheet {
+    display: grid;
+    place-items: center;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    break-inside: avoid;
+  }
+
+  .print-sheet + .print-sheet {
+    break-before: page;
+  }
+
+  .print-sheet img {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    object-fit: contain;
+  }
+}

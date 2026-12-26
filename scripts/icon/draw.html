@@ -1,0 +1,132 @@
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0">
+<script>
+// The pdf++ icon on a 256 grid: a sheet of paper with "pdf"
+// set in bold sans, and the red pencil as a tab at the lower right carrying
+// "++" (md++ has the same, in blue). Below 32 px the letters can't be read, so the
+// small sizes keep the sheet, two lines of text and the red tab with one "+".
+const PAGE = { x0: 22, y0: 12, x1: 214, y1: 244 };
+const INK = '#1c2230', PENCIL = '#c0362c', PAPER = '#ffffff', EDGE = '#b8c0cc', FOLD = '#dde2ea', LINE = '#c4cad4';
+
+function sheet(ctx, s) {
+  // page 36..200 x 14..242, folded corner 44
+  const { x0, y0, x1, y1 } = PAGE, r = 14, f = 46;
+  const page = new Path2D();
+  page.moveTo(x0 + r, y0);
+  page.lineTo(x1 - f, y0);
+  page.lineTo(x1, y0 + f);
+  page.lineTo(x1, y1 - r);
+  page.quadraticCurveTo(x1, y1, x1 - r, y1);
+  page.lineTo(x0 + r, y1);
+  page.quadraticCurveTo(x0, y1, x0, y1 - r);
+  page.lineTo(x0, y0 + r);
+  page.quadraticCurveTo(x0, y0, x0 + r, y0);
+  page.closePath();
+  ctx.fillStyle = PAPER;
+  ctx.fill(page);
+  ctx.lineWidth = s.edge;
+  ctx.strokeStyle = EDGE;
+  ctx.lineJoin = 'round';
+  ctx.stroke(page);
+  const fold = new Path2D();
+  fold.moveTo(x1 - f, y0);
+  fold.lineTo(x1 - f, y0 + f - 8);
+  fold.quadraticCurveTo(x1 - f, y0 + f, x1 - f + 8, y0 + f);
+  fold.lineTo(x1, y0 + f);
+  fold.closePath();
+  ctx.fillStyle = FOLD;
+  ctx.fill(fold);
+  ctx.stroke(fold);
+}
+
+function tab(ctx, s) {
+  const x = s.tab.x, y = s.tab.y, w = 256 - 8 - x, h = 256 - 8 - y, r = s.tab.r;
+  ctx.fillStyle = PENCIL;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = s.tab.ring;
+  ctx.stroke();
+  return { x, y, w, h };
+}
+
+function plus(ctx, cx, cy, arm, thick) {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(cx - arm, cy - thick / 2, arm * 2, thick);
+  ctx.fillRect(cx - thick / 2, cy - arm, thick, arm * 2);
+}
+
+function draw(size) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(size / 256, size / 256);
+  const small = size < 32;
+  if (!small) {
+    sheet(ctx, { edge: size >= 64 ? 4 : 8 });
+    ctx.fillStyle = INK;
+    // "md" as large as fits on the sheet, centred on it
+    let px = 112;
+    const room = PAGE.x1 - PAGE.x0 - 34;
+    for (;;) {
+      ctx.font = `700 ${px}px "Sans"`;
+      if (ctx.measureText('pdf').width <= room || px < 40) break;
+      px -= 2;
+    }
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('pdf', PAGE.x0 + (PAGE.x1 - PAGE.x0 - ctx.measureText('pdf').width) / 2, 132);
+    // lines of text under the heading
+    ctx.fillStyle = LINE;
+    ctx.beginPath(); ctx.roundRect(44, 162, 70, 12, 6); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(44, 192, 52, 12, 6); ctx.fill();
+    const t = tab(ctx, { tab: { x: 128, y: 152, r: 24, ring: 8 } });
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 76px "Sans"';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // the plus signs sit a touch high on the middle baseline
+    const cx = t.x + t.w / 2, cy = t.y + t.h / 2 + 3;
+    ctx.fillText('++', cx, cy);
+  } else {
+    sheet(ctx, { edge: size >= 24 ? 12 : 16 });
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.roundRect(50, 62, 104, 26, 6); ctx.fill();
+    ctx.fillStyle = LINE;
+    ctx.beginPath(); ctx.roundRect(50, 110, 64, 22, 6); ctx.fill();
+    const t = tab(ctx, { tab: { x: 112, y: 112, r: 26, ring: 14 } });
+    plus(ctx, t.x + t.w / 2, t.y + t.h / 2, 42, 24);
+  }
+  return canvas;
+}
+
+globalThis.render = async (sizes) => {
+  const FONTS = globalThis.FONTS;
+  const sans = new FontFace('Sans', `url(${FONTS.sans})`, { weight: '700' });
+  await sans.load();
+  document.fonts.add(sans);
+  const out = {};
+  for (const size of sizes) out[size] = draw(size).toDataURL('image/png');
+  // a contact sheet to look at: every size on light and dark, and 8x zooms of the small ones
+  const sheetCanvas = document.createElement('canvas');
+  sheetCanvas.width = 1100; sheetCanvas.height = 840;
+  const c = sheetCanvas.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  for (const [row, bg] of [[0, '#f3f3f3'], [1, '#202020']]) {
+    c.fillStyle = bg; c.fillRect(0, row * 420, 1100, 420);
+    let x = 20;
+    for (const size of [256, 64, 48, 32, 24, 20, 16]) {
+      c.drawImage(draw(size), x, row * 420 + 20);
+      x += size + 20;
+    }
+    x = 20;
+    for (const size of [16, 24, 32]) {
+      c.drawImage(draw(size), x, row * 420 + 288, size * 4, size * 4);
+      x += size * 4 + 20;
+    }
+  }
+  out.sheet = sheetCanvas.toDataURL('image/png');
+  return out;
+};
+</script>

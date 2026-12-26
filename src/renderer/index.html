@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>pdf++</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <!-- File commands; the same as the File menu (app.js runs data-action). -->
+      <div class="file-actions">
+        <button type="button" class="icon-button" data-action="new" title="New PDF (Ctrl+N)" aria-label="New PDF">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M9 1.5H3.5v13h9V5z" /><path d="M9 1.5V5h3.5" /><path d="M8 7.5V12M5.75 9.75h4.5" /></svg>
+        </button>
+        <button type="button" class="icon-button" data-action="open" title="Open… (Ctrl+O)" aria-label="Open">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M1.5 12.5v-9h4L7 5h5.5v2" /><path d="M1.5 12.5l2-5.5h11l-2 5.5z" /></svg>
+        </button>
+        <button type="button" class="icon-button" data-action="save" title="Save (Ctrl+S)" aria-label="Save">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 2.5H11l2.5 2.5v8.5h-11z" /><path d="M5 2.5v3h5v-3" /><path d="M5 13.5v-4h6v4" /></svg>
+        </button>
+        <button type="button" class="icon-button" data-action="save-as" title="Save As… (Ctrl+Shift+S)" aria-label="Save As">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M7 13.5H2.5v-11H11l2.5 2.5v1.5" /><path d="M5 2.5v3h5v-3" /><path d="M5 13.5v-4h3" /><path d="M12.5 8.2l1.8 1.8-4.6 4.6H7.9v-1.8z" /></svg>
+        </button>
+        <button type="button" class="icon-button" data-action="print" title="Print… (Ctrl+P)" aria-label="Print">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+            <path d="M4.5 5.5v-4h7v4" /><path d="M4.5 11.5h-3v-6h13v6h-3" /><path d="M4.5 9h7v5.5h-7z" />
+          </svg>
+        </button>
+        <span class="toolbar-rule" aria-hidden="true"></span>
+        <!-- A speaker; while reading, a stop square (styles.css swaps them on aria-pressed). -->
+        <button type="button" class="icon-button" id="btn-read" data-action="read-aloud" aria-pressed="false" title="Read aloud (Ctrl+Shift+U)" aria-label="Read aloud">
+          <svg class="when-idle" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+            <path d="M1.5 6v4h2.5l3.5 3V3L4 6z" /><path d="M10.25 5.75a3.2 3.2 0 0 1 0 4.5" /><path d="M12.25 3.75a6 6 0 0 1 0 8.5" />
+          </svg>
+          <svg class="when-reading" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+            <rect x="4.25" y="4.25" width="7.5" height="7.5" rx="1" />
+          </svg>
+        </button>
+        <!-- How fast to read: the reading service's `speed`, 1 being the voice's own. -->
+        <span class="speed-picker">
+          <select id="reading-speed" title="Reading speed" aria-label="Reading speed">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="0.9">0.9×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.1">1.1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="1.75">1.75×</option>
+            <option value="2">2×</option>
+          </select>
+          <svg aria-hidden="true" width="8" height="8" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" /></svg>
+        </span>
+        <button type="button" class="icon-button" data-action="read-settings" title="Read aloud settings" aria-label="Read aloud settings">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+            <path d="M2 4.5h6M11 4.5h3M2 11.5h2.5M7.5 11.5H14" /><circle cx="9.5" cy="4.5" r="1.5" /><circle cx="6" cy="11.5" r="1.5" />
+          </svg>
+        </button>
+        <span class="toolbar-rule" aria-hidden="true"></span>
+        <!-- Summarize: lines growing shorter, and a spark. While a summary is
+             being written, it stops it (aria-pressed). -->
+        <button type="button" class="icon-button" id="btn-summarize" data-action="summarize" aria-pressed="false" title="Summarize (Ctrl+Shift+M)" aria-label="Summarize">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+            <path d="M1.5 3.5h9M1.5 6.5h7M1.5 9.5h4.5M1.5 12.5h3.5" />
+            <path d="M11.75 7.25c.3 1.6.95 2.25 2.75 2.75-1.8.5-2.45 1.15-2.75 2.75-.3-1.6-.95-2.25-2.75-2.75 1.8-.5 2.45-1.15 2.75-2.75z" />
+          </svg>
+        </button>
+        <span class="toolbar-rule" aria-hidden="true"></span>
+        <button type="button" class="icon-button" data-action="close-tab" title="Close tab (Ctrl+W)" aria-label="Close tab">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M9 1.5H3.5v13h9V5z" /><path d="M9 1.5V5h3.5" /><path d="M6.25 8.25l3.5 3.5M9.75 8.25l-3.5 3.5" /></svg>
+        </button>
+        <button type="button" class="icon-button" data-action="close-all" title="Close all tabs (Ctrl+Shift+W)" aria-label="Close all tabs">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M5.5 4V1.5h5l3 3V12H11.5" /><path d="M8 4H2.5v10.5h9V7.5z" /><path d="M8 4v3.5h3.5" /><path d="M5 9.75l3 3M8 9.75l-3 3" /></svg>
+        </button>
+      </div>
+
+      <!-- One tab per open document (app.js). Arrows show when they don't all fit. -->
+      <button type="button" class="tab-scroll" id="tabs-left" tabindex="-1" title="Show the tabs to the left" aria-label="Show the tabs to the left">
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M7.5 2.5L4 6l3.5 3.5" /></svg>
+      </button>
+      <div id="tabs" class="tabs" role="tablist" aria-label="Open documents"></div>
+      <button type="button" class="tab-scroll" id="tabs-right" tabindex="-1" title="Show the tabs to the right" aria-label="Show the tabs to the right">
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M4.5 2.5L8 6l-3.5 3.5" /></svg>
+      </button>
+
+      <!-- How the document is shown: thumbnails, zoom, light or dark. -->
+      <div class="actions">
+        <button type="button" class="icon-button" id="btn-thumbs" aria-pressed="true" title="Page thumbnails (F4)" aria-label="Page thumbnails">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" /><path d="M5.5 2.5v11" /><path d="M3 5h1M3 7.5h1M3 10h1" /></svg>
+        </button>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button type="button" class="icon-button" id="zoom-out" title="Zoom out (Ctrl+Minus)" aria-label="Zoom out">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" /><path d="M10.6 10.6l3.9 3.9" /><path d="M4.75 7h4.5" /></svg>
+          </button>
+          <button type="button" class="zoom-level" id="zoom-level" title="Back to 100% (Ctrl+0)">100%</button>
+          <button type="button" class="icon-button" id="zoom-in" title="Zoom in (Ctrl+Plus)" aria-label="Zoom in">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" /><path d="M10.6 10.6l3.9 3.9" /><path d="M4.75 7h4.5M7 4.75v4.5" /></svg>
+          </button>
+          <button type="button" class="icon-button" id="zoom-fit" title="Fit width (Ctrl+9)" aria-label="Fit width">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M1.5 3v10M14.5 3v10" /><path d="M4 8h8" /><path d="M6 6L4 8l2 2M10 6l2 2-2 2" /></svg>
+          </button>
+        </div>
+        <button type="button" class="icon-button" id="btn-theme" title="Dark theme" aria-label="Dark theme">
+          <svg class="moon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z" /></svg>
+          <svg class="sun" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.75" /><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.06 1.06M11.54 11.54l1.06 1.06M3.4 12.6l1.06-1.06M11.54 4.46l1.06-1.06" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- What can be done to the open document: tools on its pages, then the pages themselves. -->
+    <nav class="toolstrip" aria-label="Edit">
+      <div class="tools" role="radiogroup" aria-label="Tool">
+        <button type="button" class="tool" role="radio" data-tool="select" aria-checked="true" title="Select and move (V or Esc)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 2l8.5 7.2-3.9.4 2.3 4.4-1.6.8-2.3-4.4L4 13z" /></svg>
+          <span>Select</span>
+        </button>
+        <button type="button" class="tool" role="radio" data-tool="edit" aria-checked="false" title="Edit the PDF's own text: click on a line (E)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2 4.5h7M5.5 4.5v8" /><path d="M12 3v10M10.5 3h3M10.5 13h3" /></svg>
+          <span>Edit text</span>
+        </button>
+        <button type="button" class="tool" role="radio" data-tool="text" aria-checked="false" title="Add text: click on a page (T)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 3.5h10M8 3.5v10M6 13.5h4" /></svg>
+          <span>Add text</span>
+        </button>
+        <button type="button" class="tool" role="radio" data-tool="picture" aria-checked="false" title="Add a picture to the page">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1" /><circle cx="5.5" cy="6" r="1.25" /><path d="M1.5 11.5l4-3.5 3 2.5 2-1.5 4 3" /></svg>
+          <span>Picture</span>
+        </button>
+        <button type="button" class="tool" role="radio" data-tool="highlight" aria-checked="false" title="Highlight: drag over the page (H)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M9.5 2.5l4 4-6 6H3.5v-4z" /><path d="M2 14.5h12" class="mark" /></svg>
+          <span>Highlight</span>
+        </button>
+        <button type="button" class="tool" role="radio" data-tool="cover" aria-checked="false" title="Cover with a white box: drag over the page (B)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 4.5h11v7h-11z" /><path d="M5 7h3M5 9h6" class="under" /></svg>
+          <span>Cover</span>
+        </button>
+        <button type="button" class="tool" role="radio" data-tool="pen" aria-checked="false" title="Draw or sign: drag on the page (D)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M11 2.5l2.5 2.5-7.5 7.5-3.5 1 1-3.5z" /><path d="M9.5 4l2.5 2.5" /></svg>
+          <span>Draw</span>
+        </button>
+      </div>
+
+      <!-- The look of the tool, or of what is selected (app.js shows the parts that apply). -->
+      <div class="tool-options" id="tool-options">
+        <select id="opt-font" title="Font" aria-label="Font">
+          <option value="sans">Sans</option>
+          <option value="serif">Serif</option>
+          <option value="mono">Mono</option>
+        </select>
+        <select id="opt-size" title="Font size" aria-label="Font size">
+          <option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option>
+          <option value="12">12</option><option value="14" selected>14</option><option value="16">16</option><option value="18">18</option>
+          <option value="20">20</option><option value="24">24</option><option value="28">28</option><option value="32">32</option>
+          <option value="40">40</option><option value="48">48</option><option value="64">64</option><option value="72">72</option>
+        </select>
+        <button type="button" class="icon-button" id="opt-bold" aria-pressed="false" title="Bold" aria-label="Bold"><b>B</b></button>
+        <button type="button" class="icon-button" id="opt-italic" aria-pressed="false" title="Italic" aria-label="Italic"><i>I</i></button>
+        <select id="opt-width" title="Line width" aria-label="Line width">
+          <option value="1">Thin</option>
+          <option value="2" selected>Medium</option>
+          <option value="4">Thick</option>
+        </select>
+        <div class="swatches" id="opt-colors" role="radiogroup" aria-label="Colour"></div>
+      </div>
+
+      <div class="page-actions">
+        <button type="button" class="icon-button" data-action="insert:pdf" title="Add a PDF after this page" aria-label="Add a PDF after this page">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M8.5 1.5h-5v13h9V5.5" /><path d="M12.5 1v4M10.5 3h4" /><path d="M5.5 9h5M5.5 11.5h3.5" /></svg>
+        </button>
+        <button type="button" class="icon-button" data-action="insert:pictures" title="Add pictures as pages after this page" aria-label="Add pictures as pages">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M9.5 3.5h-8v10h11v-5" /><circle cx="4.75" cy="7" r="1" /><path d="M1.5 12l3-2.5 2.5 2 1.5-1 4 2.5" /><path d="M12.5 1v4.5M10.25 3.25h4.5" /></svg>
+        </button>
+        <button type="button" class="icon-button" data-action="insert:blank" title="Add a blank page after this page" aria-label="Add a blank page">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M9 1.5H3.5v13h9V5z" /><path d="M9 1.5V5h3.5" /></svg>
+        </button>
+        <span class="toolbar-rule" aria-hidden="true"></span>
+        <button type="button" class="icon-button" data-action="pages:rotate-left" title="Rotate left (Ctrl+L)" aria-label="Rotate left">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 6.5A5.5 5.5 0 1 1 3.4 11" /><path d="M2.5 2.5v4h4" /></svg>
+        </button>
+        <button type="button" class="icon-button" data-action="pages:rotate-right" title="Rotate right (Ctrl+R)" aria-label="Rotate right">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M13 6.5A5.5 5.5 0 1 0 12.6 11" /><path d="M13.5 2.5v4h-4" /></svg>
+        </button>
+        <button type="button" class="icon-button" data-action="pages:delete" title="Delete page" aria-label="Delete page">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2.5h4V4" /><path d="M4 4l.75 10h6.5L12 4" /><path d="M6.75 6.5v5M9.25 6.5v5" /></svg>
+        </button>
+        <span class="toolbar-rule" aria-hidden="true"></span>
+        <button type="button" class="icon-button" data-action="undo" title="Undo (Ctrl+Z)" aria-label="Undo">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M5.5 3L2.5 6l3 3" /><path d="M2.5 6h7a4 4 0 0 1 0 8H7" /></svg>
+        </button>
+        <button type="button" class="icon-button" data-action="redo" title="Redo (Ctrl+Y)" aria-label="Redo">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M10.5 3l3 3-3 3" /><path d="M13.5 6h-7a4 4 0 0 0 0 8H9" /></svg>
+        </button>
+      </div>
+    </nav>
+
+    <main id="workspace" class="workspace">
+      <aside id="thumbs" class="thumbs" role="listbox" aria-multiselectable="true" aria-label="Pages" tabindex="0"></aside>
+      <section id="viewer" class="viewer" tabindex="-1" aria-label="Document">
+        <div id="pages" class="pages"></div>
+      </section>
+
+      <!-- Find (Ctrl+F) and Replace (Ctrl+H), over the document's top right
+           corner (find.js). -->
+      <div id="find-bar" class="find-bar" role="search" aria-label="Find in the document" hidden>
+        <button type="button" class="icon-button find-expand" id="find-expand" aria-expanded="false" aria-controls="find-replace-row" title="Replace (Ctrl+H)" aria-label="Show Replace">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4" /></svg>
+        </button>
+        <div class="find-rows">
+          <div class="find-row">
+            <div class="find-field">
+              <input id="find-text" type="text" placeholder="Find" aria-label="Find" spellcheck="false" autocomplete="off" />
+              <button type="button" class="find-option" id="find-case" aria-pressed="false" title="Match case">Aa</button>
+              <button type="button" class="find-option" id="find-word" aria-pressed="false" title="Whole words only"><span class="find-word-icon">ab</span></button>
+              <button type="button" class="find-option" id="find-regex" aria-pressed="false" title="Regular expression">.*</button>
+            </div>
+            <span id="find-count" class="find-count" aria-live="polite"></span>
+            <button type="button" class="icon-button" id="find-previous" title="Previous (Shift+Enter, Shift+F3)" aria-label="Previous match">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 10l4-4 4 4" /></svg>
+            </button>
+            <button type="button" class="icon-button" id="find-next" title="Next (Enter, F3)" aria-label="Next match">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" /></svg>
+            </button>
+            <button type="button" class="icon-button" id="find-close" title="Close (Esc)" aria-label="Close Find">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+            </button>
+          </div>
+          <div class="find-row" id="find-replace-row" hidden>
+            <div class="find-field">
+              <input id="find-replacement" type="text" placeholder="Replace" aria-label="Replace with" spellcheck="false" autocomplete="off" />
+            </div>
+            <button type="button" class="find-action" id="find-replace-one" title="Replace this match and go to the next (Enter)">Replace</button>
+            <button type="button" class="find-action" id="find-replace-all" title="Replace every match (Ctrl+Alt+Enter)">Replace All</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- No tabs open. -->
+      <div id="welcome" class="welcome" hidden>
+        <div class="welcome-card">
+          <h1>pdf<span>++</span></h1>
+          <p>Open a PDF to change it, or start a new one and add PDFs and pictures to it.</p>
+          <div class="welcome-actions">
+            <button type="button" class="primary" data-action="open">Open PDF…</button>
+            <button type="button" data-action="new">New PDF</button>
+          </div>
+          <p class="hint">You can also drop PDF files and pictures here.</p>
+        </div>
+      </div>
+
+      <!-- A document with no pages yet (New). -->
+      <div id="empty-doc" class="welcome" hidden>
+        <div class="welcome-card">
+          <h2>No pages yet</h2>
+          <p>Add PDFs and pictures; each picture becomes a page.</p>
+          <div class="welcome-actions">
+            <button type="button" class="primary" data-action="insert:pdf">Add PDF…</button>
+            <button type="button" data-action="insert:pictures">Add pictures…</button>
+            <button type="button" data-action="insert:blank">Blank page</button>
+          </div>
+          <p class="hint">Or drop them here.</p>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- The summary of a document (or of a selection in it), beside the
+         document. summary.js fills it in as the model writes it. -->
+    <aside id="summary-panel" class="summary-panel" aria-labelledby="summary-title" hidden>
+      <div
+        id="summary-resizer"
+        class="summary-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-controls="summary-panel"
+        aria-label="Resize the summary"
+        tabindex="0"
+        title="Drag to resize. Double-click to reset."
+      ></div>
+      <header class="summary-head">
+        <div class="summary-heading">
+          <h2 id="summary-title">Summary</h2>
+          <span id="summary-source" class="summary-source"></span>
+        </div>
+        <button type="button" class="icon-button" id="summary-settings-button" title="Summary settings" aria-label="Summary settings">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+            <path d="M2 4.5h6M11 4.5h3M2 11.5h2.5M7.5 11.5H14" /><circle cx="9.5" cy="4.5" r="1.5" /><circle cx="6" cy="11.5" r="1.5" />
+          </svg>
+        </button>
+        <button type="button" class="icon-button" id="summary-close" title="Close the summary" aria-label="Close the summary">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+        </button>
+      </header>
+      <!-- The document's own instructions for its summaries (summary.js keeps
+           them by file path; src/summarize.js gives them to the model). -->
+      <details id="summary-instructions" class="summary-instructions">
+        <summary>
+          <span>Instructions for this document</span>
+          <span id="summary-instructions-preview" class="summary-instructions-preview"></span>
+        </summary>
+        <textarea
+          id="summary-instructions-text"
+          rows="4"
+          maxlength="2000"
+          aria-label="Instructions for summaries of this document"
+          aria-describedby="summary-instructions-note"
+          placeholder="For example: Focus on the decisions and who owns them. Use a table for the dates."
+        ></textarea>
+        <p id="summary-instructions-note" class="summary-instructions-note">
+          Sent with every summary of this document, and followed over Summary Settings where they differ. Kept in pdf++; the file doesn't change. Ctrl+Enter summarizes.
+        </p>
+      </details>
+      <div id="summary-body" class="summary-body" tabindex="0" aria-label="The summary">
+        <article id="summary-text" class="prose" aria-live="polite" aria-busy="false"></article>
+      </div>
+      <footer class="summary-foot">
+        <p id="summary-status" class="service-status" role="status"></p>
+        <!-- The person's ChatGPT plan paid for it (OpenAI asks apps to say so). -->
+        <p id="summary-plan" class="summary-plan" hidden>
+          Using ChatGPT plan · <button type="button" class="link" data-usage>Manage usage</button>
+        </p>
+        <div class="summary-actions">
+          <button type="button" id="summary-again">Summarize again</button>
+          <button type="button" id="summary-read" aria-pressed="false">Read aloud</button>
+          <button type="button" id="summary-copy">Copy</button>
+          <button type="button" id="summary-open" title="Open the summary as a new PDF">New tab</button>
+        </div>
+      </footer>
+    </aside>
+
+    <footer class="statusbar" role="status">
+      <span id="status-path" class="status-path"></span>
+      <span id="status-message" class="status-message" aria-live="polite"></span>
+      <!-- Shown while reading aloud. -->
+      <span id="status-reading" class="status-reading" hidden>
+        <span id="reading-text"></span>
+        <button type="button" id="reading-pause">Pause</button>
+        <button type="button" id="reading-stop">Stop</button>
+      </span>
+      <span id="status-page" class="status-page"></span>
+    </footer>
+
+    <!-- Read Aloud Settings. Changes apply at once; reading.js fills the lists. -->
+    <dialog id="read-settings" class="settings" aria-labelledby="read-settings-title">
+      <form method="dialog">
+        <header class="settings-head">
+          <h2 id="read-settings-title">Read aloud settings</h2>
+        </header>
+        <div class="settings-body">
+          <section aria-labelledby="set-voice-title">
+            <h3 id="set-voice-title">Voice</h3>
+            <label class="field"><span>Speed</span><select id="set-speed" autofocus></select></label>
+            <label class="field"><span>Read with</span><select id="set-provider" data-setting="provider"></select></label>
+          </section>
+
+          <!-- One section per service; only the chosen one shows. data-setting
+               is where a field's value is kept (src/tts.js, DEFAULTS). -->
+          <section class="provider" data-provider="service" aria-labelledby="set-service-title">
+            <h3 id="set-service-title">e-Prosveta TTS service</h3>
+            <label class="field"><span>Key</span><input type="password" data-setting="service.key" autocomplete="off" placeholder="None" /></label>
+            <p class="hint">Your client key from APIsAccess (access.e-prosveta.bg). The text is read at tts.e-prosveta.bg.</p>
+            <label class="field"><span>Text in Latin letters</span><select data-setting="service.latin"></select></label>
+            <label class="field"><span>Text in Cyrillic letters</span><select data-setting="service.cyrillic"></select></label>
+            <p class="hint">With the language named, the service doesn't have to guess it, so the voice starts sooner.</p>
+            <label class="field"><span>AI for unclear cases</span><select id="set-model" data-setting="service.model"></select></label>
+            <p class="hint">Asked which language a short text is in, and how to stress Bulgarian words that are spelled alike.</p>
+          </section>
+
+          <section class="provider" data-provider="azure" aria-labelledby="set-azure-title" hidden>
+            <h3 id="set-azure-title">Microsoft Azure Speech</h3>
+            <label class="field"><span>Key</span><input type="password" data-setting="azure.key" autocomplete="off" /></label>
+            <label class="field"><span>Region</span><input type="text" data-setting="azure.region" spellcheck="false" autocomplete="off" placeholder="westeurope" /></label>
+            <p class="hint">Both are on the Speech resource's Keys and Endpoint page in the Azure portal.</p>
+            <label class="field"><span>Voice for Latin letters</span><select data-setting="azure.latin" data-voices></select></label>
+            <label class="field"><span>Voice for Cyrillic letters</span><select data-setting="azure.cyrillic" data-voices></select></label>
+            <p class="hint">Multilingual voices read most languages; the Latin voice also reads Greek and other alphabets.</p>
+          </section>
+
+          <section class="provider" data-provider="google" aria-labelledby="set-google-title" hidden>
+            <h3 id="set-google-title">Google Cloud Text-to-Speech</h3>
+            <label class="field"><span>API key</span><input type="password" data-setting="google.key" autocomplete="off" /></label>
+            <p class="hint">A key from a Google Cloud project with the Text-to-Speech API turned on.</p>
+            <label class="field"><span>Voice for Latin letters</span><select data-setting="google.latin" data-voices></select></label>
+            <label class="field"><span>Voice for Cyrillic letters</span><select data-setting="google.cyrillic" data-voices></select></label>
+            <p class="hint">Chirp voices always speak at their own pace, so the player changes their speed.</p>
+          </section>
+
+          <section class="provider" data-provider="elevenlabs" aria-labelledby="set-eleven-title" hidden>
+            <h3 id="set-eleven-title">ElevenLabs</h3>
+            <label class="field"><span>API key</span><input type="password" data-setting="elevenlabs.key" autocomplete="off" /></label>
+            <label class="field"><span>Voice</span><select data-setting="elevenlabs.voice" data-voices></select></label>
+            <label class="field"><span>Model</span><select data-setting="elevenlabs.model" data-models></select></label>
+            <p class="hint">The voice reads any language the model knows. It keeps its own pace; the player changes the speed.</p>
+          </section>
+
+          <section aria-labelledby="set-reading-title">
+            <h3 id="set-reading-title">While reading</h3>
+            <label class="check"><input type="checkbox" data-setting="highlight" /> Tint the paragraphs being read</label>
+            <label class="check"><input type="checkbox" data-setting="follow" /> Scroll the pages to keep them in view</label>
+          </section>
+        </div>
+        <!-- The service's state stays in view while the body scrolls. -->
+        <footer class="settings-foot">
+          <p id="set-status" class="service-status" role="status" aria-live="polite"></p>
+          <button type="button" id="set-check">Check again</button>
+          <button type="submit" class="primary" value="done">Done</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <!-- Summary Settings. Changes apply at once; summary.js fills the lists.
+         data-summary is where a field's value is kept (src/summarize.js,
+         DEFAULTS). -->
+    <dialog id="summary-settings" class="settings" aria-labelledby="summary-settings-title">
+      <form method="dialog">
+        <header class="settings-head">
+          <h2 id="summary-settings-title">Summary settings</h2>
+        </header>
+        <div class="settings-body">
+          <section aria-labelledby="sum-model-title">
+            <h3 id="sum-model-title">Model</h3>
+            <label class="field"><span>Summarize with</span><select data-summary="provider" autofocus></select></label>
+          </section>
+
+          <!-- One section per way to a model; only the chosen one shows. -->
+          <section class="provider" data-summary-provider="chatgpt" aria-labelledby="sum-chatgpt-title">
+            <h3 id="sum-chatgpt-title">ChatGPT</h3>
+            <label class="field"><span>Pay with</span><select data-summary="chatgpt.auth"></select></label>
+            <div data-summary-auth="account">
+              <div class="field">
+                <span>Account</span>
+                <div class="account-row">
+                  <span id="sum-chatgpt-account" class="account-name"></span>
+                  <button type="button" id="sum-chatgpt-sign-in" class="chatgpt-button">Continue with ChatGPT</button>
+                  <button type="button" id="sum-chatgpt-cancel" hidden>Cancel</button>
+                  <button type="button" id="sum-chatgpt-sign-out" hidden>Sign out</button>
+                </div>
+              </div>
+              <p class="hint">
+                Summaries are made with your ChatGPT plan, with no API charges. You can see what pdf++ uses, and limit
+                it, in <button type="button" class="link" data-usage>ChatGPT's usage settings</button>.
+                <button type="button" class="link" id="sum-chatgpt-another" hidden>Use another account</button>
+              </p>
+              <label class="field"><span>Model</span><select data-summary="chatgpt.model" data-models></select></label>
+            </div>
+            <div data-summary-auth="key" hidden>
+              <label class="field"><span>API key</span><input type="password" data-summary="chatgpt.key" autocomplete="off" /></label>
+              <p class="hint">A key from platform.openai.com. Summaries are billed to that OpenAI account.</p>
+              <label class="field"><span>Model</span><select data-summary="chatgpt.keyModel" data-models></select></label>
+            </div>
+          </section>
+
+          <section class="provider" data-summary-provider="claude" aria-labelledby="sum-claude-title" hidden>
+            <h3 id="sum-claude-title">Claude</h3>
+            <label class="field"><span>Pay with</span><select data-summary="claude.auth"></select></label>
+            <div data-summary-auth="signin">
+              <div class="field">
+                <span>Account</span>
+                <div class="account-row">
+                  <span id="sum-claude-account" class="account-name"></span>
+                  <button type="button" id="sum-claude-sign-in">Sign in…</button>
+                </div>
+              </div>
+              <p class="hint">
+                The Claude Console sign-in of Anthropic's command-line tool (<code>ant auth login</code>). Summaries are
+                billed to its organization as API use. A claude.ai plan (Pro, Max) can't be used by other apps.
+              </p>
+            </div>
+            <div data-summary-auth="key" hidden>
+              <label class="field"><span>API key</span><input type="password" data-summary="claude.key" autocomplete="off" /></label>
+              <p class="hint">A key from platform.claude.com (Settings › API keys).</p>
+            </div>
+            <label class="field"><span>Model</span><select data-summary="claude.model" data-models></select></label>
+          </section>
+
+          <section class="provider" data-summary-provider="vllm" aria-labelledby="sum-vllm-title" hidden>
+            <h3 id="sum-vllm-title">vLLM server</h3>
+            <label class="field"><span>Address</span><input type="text" data-summary="vllm.url" spellcheck="false" autocomplete="off" placeholder="http://gpu-server:8000" /></label>
+            <label class="field"><span>API key</span><input type="password" data-summary="vllm.key" autocomplete="off" placeholder="None" /></label>
+            <p class="hint">
+              A server started with <code>vllm serve</code>, or another with an OpenAI-compatible API. The key is the one it
+              was started with (<code>--api-key</code>), if any.
+            </p>
+            <label class="field"><span>Model</span><select data-summary="vllm.model" data-models></select></label>
+          </section>
+
+          <section aria-labelledby="sum-summary-title">
+            <h3 id="sum-summary-title">Summary</h3>
+            <label class="field"><span>Length</span><select data-summary="length"></select></label>
+            <label class="field">
+              <span>Write it in</span>
+              <input type="text" data-summary="language" list="summary-languages" spellcheck="false" autocomplete="off" placeholder="The document's language" />
+            </label>
+            <datalist id="summary-languages">
+              <option value="English"></option>
+              <option value="Bulgarian"></option>
+              <option value="German"></option>
+              <option value="French"></option>
+              <option value="Spanish"></option>
+              <option value="Italian"></option>
+              <option value="Russian"></option>
+              <option value="Ukrainian"></option>
+            </datalist>
+            <!-- The prompt: how to summarize. pdf++ adds the length, the
+                 language, the document and its instructions (src/summarize.js). -->
+            <div class="field field-block">
+              <span id="sum-prompt-label">Prompt</span>
+              <textarea
+                data-summary="prompt"
+                rows="7"
+                aria-labelledby="sum-prompt-label"
+                aria-describedby="sum-prompt-note"
+              ></textarea>
+            </div>
+            <p id="sum-prompt-note" class="field-note">
+              pdf++ adds after it the length and language above, how the document comes, and the document's own instructions.
+              <button type="button" class="link" id="sum-prompt-default">Use the default prompt</button>
+            </p>
+            <details class="prompt-example">
+              <summary>The whole prompt, as it goes out</summary>
+              <pre id="sum-prompt-example" tabindex="0"></pre>
+            </details>
+          </section>
+        </div>
+        <footer class="settings-foot">
+          <p id="sum-status" class="service-status" role="status" aria-live="polite"></p>
+          <button type="button" id="sum-check">Check again</button>
+          <button type="submit" class="primary" value="done">Done</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <!-- Shown once, after the first sign-in with ChatGPT (OpenAI asks apps to). -->
+    <dialog id="chatgpt-welcome" class="settings notice" aria-labelledby="chatgpt-welcome-title">
+      <form method="dialog">
+        <header class="settings-head">
+          <h2 id="chatgpt-welcome-title">You're using your ChatGPT plan</h2>
+        </header>
+        <div class="settings-body">
+          <p>
+            Summaries in pdf++ now use your ChatGPT plan. You can see how much pdf++ uses, and set a limit for it, in
+            ChatGPT's usage settings.
+          </p>
+        </div>
+        <footer class="settings-foot">
+          <span class="spacer"></span>
+          <button type="button" data-usage>Manage usage</button>
+          <button type="submit" class="primary" value="ok" autofocus>Got it</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <!-- The pages to print (print.js), only there while printing. -->
+    <div id="print-pages" class="print-pages" aria-hidden="true"></div>
+
+    <template id="tab-template">
+      <div class="tab" role="tab" aria-selected="false" tabindex="-1">
+        <span class="tab-name"></span>
+        <span class="tab-dir"></span>
+        <button type="button" class="tab-close" tabindex="-1">
+          <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10"><path d="M2 2l6 6M8 2l-6 6" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>
+          <span class="tab-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </template>
+
+    <!-- pdf-lib (writing PDFs) and fontkit (embedding fonts), then the shared code: editing the PDF's own text, saving,
+         the pages' text. marked and DOMPurify show the summaries. -->
+    <script src="../../node_modules/pdf-lib/dist/pdf-lib.min.js"></script>
+    <script src="../../node_modules/@pdf-lib/fontkit/dist/fontkit.umd.min.js"></script>
+    <script src="../shared/textedit.js"></script>
+    <script src="../shared/assemble.js"></script>
+    <script src="../shared/pagetext.js"></script>
+    <script src="../../node_modules/marked/lib/marked.umd.js"></script>
+    <script src="../../node_modules/dompurify/dist/purify.min.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
